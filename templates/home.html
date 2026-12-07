@@ -1,0 +1,287 @@
+{% extends 'base.html' %}
+
+{% block title %}Home | EventHub{% endblock %}
+
+{% block content %}
+
+<div id="home-view">
+    <section class="hero">
+        <div class="hero-inner">
+            <span class="hero-kicker">Find Your Next Experience</span>
+            <h1>Discover & Promote<br>Upcoming Events</h1>
+            <p>
+                Explore curated local events, check venues and schedules,
+                and reserve your spot with ease.
+            </p>
+
+            <form class="hero-search-bar" action="/#events" method="get">
+                <div class="search-field">
+                    <input type="text" name="q" value="{{ q }}" placeholder="Search Event" aria-label="Search Event">
+                </div>
+                <div class="search-field">
+                    <input type="text" name="venue" value="{{ venue }}" placeholder="Search Venue / Location" aria-label="Search Venue">
+                </div>
+                <div class="search-field">
+                    <select name="sort" aria-label="Filter or Sort">
+                        <option value="" {% if not sort %}selected{% endif %}>All Events</option>
+                        <option value="low-price" {% if sort == 'low-price' %}selected{% endif %}>Price: Low to High</option>
+                        <option value="high-price" {% if sort == 'high-price' %}selected{% endif %}>Price: High to Low</option>
+                    </select>
+                </div>
+                <button type="submit" class="search-submit" aria-label="Search">🔍</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="events-section" id="events">
+        <div class="section-heading">
+            <span class="section-kicker">Upcoming Event</span>
+            <h2>Featured Events</h2>
+        </div>
+
+        <div class="event-grid">
+            {% for event in events %}
+                <article class="cal-event-card">
+                    <div class="cal-badge cal-theme-{% cycle 'teal' 'amber' 'slate' 'emerald' 'plum' 'ocean' %}">
+                        <div class="cal-badge-top">{{ event.date|date:"M"|upper }}</div>
+                        <div class="cal-badge-body">
+                            <span class="cal-day">{{ event.date|date:"d" }}</span>
+                            <span class="cal-full-date">{{ event.date|date:"d M Y" }}</span>
+                        </div>
+                    </div>
+
+                    <div class="cal-event-info">
+                        <div class="cal-event-top-row">
+                            <h3>
+                                <a href="{% url 'event_detail' event.id %}">
+                                    {{ event.title }}
+                                </a>
+                            </h3>
+                        </div>
+
+                        <div class="cal-pills">
+                            {% if event.ticket_price == 0 %}
+                                <span class="cal-pill cal-pill-free">Free Event</span>
+                            {% else %}
+                                <span class="cal-pill cal-pill-price">KES {{ event.ticket_price }}</span>
+                            {% endif %}
+                        </div>
+
+                        <p class="cal-desc">{{ event.description|truncatewords:12 }}</p>
+
+                        <div class="cal-event-footer">
+                            <span class="cal-venue">📍 {{ event.venue }}</span>
+                            <a href="{% url 'event_detail' event.id %}" class="cal-action-link">Details →</a>
+                        </div>
+                    </div>
+                </article>
+            {% empty %}
+                <div class="empty-state">
+                    {% if q or venue or sort %}
+                        <h3>No matching events found</h3>
+                        <p>Try clearing your filters or <a href="/" class="cal-action-link">view all events</a>.</p>
+                    {% else %}
+                        <h3>No upcoming events yet</h3>
+                        <p>Check back soon or add your first event in the Admin panel.</p>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+
+<section class="tab-panel" id="categories" style="display: none;">
+    <div class="panel-card">
+        <span class="section-kicker">Browse by Interest</span>
+        <h2>Event Categories</h2>
+        <p>Pick a category to explore events tailored to what you enjoy.</p>
+
+        <div class="category-grid">
+            <a href="/?category=Music#categories" class="category-chip">
+                <strong>Concerts & Music</strong>
+                <span>Live gigs, festivals & DJ nights</span>
+            </a>
+            <a href="/?category=Tech#categories" class="category-chip">
+                <strong>Tech & Innovation</strong>
+                <span>Hackathons, meetups & workshops</span>
+            </a>
+            <a href="/?category=Business#categories" class="category-chip">
+                <strong>Business & Networking</strong>
+                <span>Summits, expos & career fairs</span>
+            </a>
+            <a href="/?category=Sports#categories" class="category-chip">
+                <strong>Sports & Fitness</strong>
+                <span>Marathons, tournaments & wellness</span>
+            </a>
+            <a href="/?category=Arts#categories" class="category-chip">
+                <strong>Arts & Culture</strong>
+                <span>Exhibitions, theatre & comedy</span>
+            </a>
+            <a href="/?category=Community#categories" class="category-chip">
+                <strong>Community & Charity</strong>
+                <span>Local drives, talks & social gatherings</span>
+            </a>
+        </div>
+
+        {% if category %}
+            <div style="margin-top: 28px;">
+                <h3 style="margin-bottom: 14px;">Events in {{ category }}</h3>
+                <div class="event-grid">
+                    {% for event in events %}
+                        <article class="cal-event-card">
+                            <div class="cal-badge cal-theme-{% cycle 'teal' 'amber' 'slate' 'emerald' 'plum' 'ocean' %}">
+                                <div class="cal-badge-top">{{ event.date|date:"M"|upper }}</div>
+                                <div class="cal-badge-body">
+                                    <span class="cal-day">{{ event.date|date:"d" }}</span>
+                                    <span class="cal-full-date">{{ event.date|date:"d M Y" }}</span>
+                                </div>
+                            </div>
+
+                            <div class="cal-event-info">
+                                <div class="cal-event-top-row">
+                                    <h3>
+                                        <a href="{% url 'event_detail' event.id %}">
+                                            {{ event.title }}
+                                        </a>
+                                    </h3>
+                                </div>
+
+                                <div class="cal-pills">
+                                    {% if event.ticket_price == 0 %}
+                                        <span class="cal-pill cal-pill-free">Free Event</span>
+                                    {% else %}
+                                        <span class="cal-pill cal-pill-price">KES {{ event.ticket_price }}</span>
+                                    {% endif %}
+                                </div>
+
+                                <p class="cal-desc">{{ event.description|truncatewords:12 }}</p>
+
+                                <div class="cal-event-footer">
+                                    <span class="cal-venue">📍 {{ event.venue }}</span>
+                                    <a href="{% url 'event_detail' event.id %}" class="cal-action-link">Details →</a>
+                                </div>
+                            </div>
+                        </article>
+                    {% empty %}
+                        <div class="empty-state">
+                            <h3>No events in {{ category }} yet</h3>
+                            <p><a href="/" class="cal-action-link">Show all events</a></p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="tab-panel" id="my-tickets" style="display: none;">
+    <div class="panel-card">
+        <span class="section-kicker">Attendee Portal</span>
+        <h2>My Tickets</h2>
+        <p>Enter the email address you used when booking to retrieve your e-tickets and confirmation codes.</p>
+
+        <form class="inline-panel-form" action="/#my-tickets" method="get">
+            <input type="email" name="ticket_email" value="{{ ticket_email }}" placeholder="Enter your booking email..." required>
+            <button type="submit" class="panel-btn">Find My Tickets</button>
+        </form>
+
+        {% if ticket_email %}
+            <div style="margin-top: 22px;">
+                {% if user_bookings %}
+                    {% for b in user_bookings %}
+                        <div style="border: 1px solid #dde5eb; border-radius: 8px; padding: 14px 18px; margin-bottom: 12px; background: #f9fbfc;">
+                            <strong>{{ b.event.title }}</strong> — <span style="color: #0f4c5c; font-weight: bold;">{{ b.reference }}</span>
+                            <div style="font-size: 13px; color: #526470; margin-top: 4px;">
+                                {{ b.quantity }} ticket(s) • KES {{ b.total_amount }} • {{ b.event.date|date:"D, d M Y" }} • {{ b.event.venue }}
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="margin-top: 12px;">No bookings found for <strong>{{ ticket_email }}</strong>.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="tab-panel" id="host-event" style="display: none;">
+    <div class="panel-card">
+        <span class="section-kicker">For Organizers</span>
+        <h2>Host an Event on EventHub</h2>
+        <p>
+            Planning a concert, workshop, or conference? Publish your event, set your KES ticket pricing,
+            and manage attendees in one place.
+        </p>
+        <div class="panel-actions">
+            <a href="/admin/" class="panel-btn">Create Event in Admin →</a>
+        </div>
+    </div>
+</section>
+
+<section class="tab-panel" id="about" style="display: none;">
+    <div class="panel-card">
+        <span class="section-kicker">Who We Are</span>
+        <h2>About EventHub</h2>
+        <p>
+            EventHub makes event discovery and ticket booking simple.
+            Explore upcoming events, browse by category, and reserve your place with ease.
+        </p>
+    </div>
+</section>
+
+<script>
+    (function () {
+        const homeView = document.getElementById('home-view');
+        const tabIds = ['categories', 'my-tickets', 'host-event', 'about'];
+        const navTabs = document.querySelectorAll('.nav-tab');
+        const initialCategory = "{{ category|escapejs }}";
+        const initialTicketEmail = "{{ ticket_email|escapejs }}";
+
+        function updateTabs() {
+            let currentHash = window.location.hash.replace('#', '');
+            if (!currentHash && initialCategory) {
+                currentHash = 'categories';
+            } else if (!currentHash && initialTicketEmail) {
+                currentHash = 'my-tickets';
+            }
+
+            const isTabActive = tabIds.includes(currentHash);
+
+            if (homeView) {
+                homeView.style.display = isTabActive ? 'none' : 'block';
+            }
+
+            tabIds.forEach((id) => {
+                const section = document.getElementById(id);
+                if (section) {
+                    section.style.display = (currentHash === id) ? 'block' : 'none';
+                }
+            });
+
+            navTabs.forEach((link) => {
+                const tabName = link.getAttribute('data-tab');
+                const active = isTabActive ? (currentHash === tabName) : (tabName === 'home');
+                link.classList.toggle('active-tab', active);
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        document.querySelectorAll('a[href*="#"]').forEach((link) => {
+            link.addEventListener('click', function (e) {
+                const parts = this.getAttribute('href').split('#');
+                const hashPart = parts[1];
+                if (tabIds.includes(hashPart) && (window.location.pathname === '/' || this.getAttribute('href').startsWith('#'))) {
+                    e.preventDefault();
+                    window.location.hash = '#' + hashPart;
+                    updateTabs();
+                }
+            });
+        });
+
+        window.addEventListener('hashchange', updateTabs);
+        updateTabs();
+    })();
+</script>
+
+{% endblock %}
