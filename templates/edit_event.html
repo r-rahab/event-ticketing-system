@@ -22,41 +22,41 @@
 
             <div class="form-group">
                 <label for="id_title">Event Title</label>
-                <input id="id_title" type="text" name="title" value="{{ event.title }}" required placeholder="Event title">
+                <input id="id_title" type="text" name="title" value="{{ form_data.title }}" required placeholder="Event title">
             </div>
 
             <div class="form-group">
                 <label for="id_category">Category</label>
                 <select id="id_category" name="category" required>
                     {% for value, label in categories %}
-                        <option value="{{ value }}" {% if event.category == value %}selected{% endif %}>{{ label }}</option>
+                        <option value="{{ value }}" {% if form_data.category == value %}selected{% endif %}>{{ label }}</option>
                     {% endfor %}
                 </select>
             </div>
 
             <div class="form-group">
                 <label for="id_venue">Venue / Location</label>
-                <input id="id_venue" type="text" name="venue" value="{{ event.venue }}" required placeholder="Venue or location">
+                <input id="id_venue" type="text" name="venue" value="{{ form_data.venue }}" required placeholder="Venue or location">
             </div>
 
             <div class="form-group">
                 <label for="id_date">Date &amp; Time</label>
-                <input id="id_date" type="datetime-local" name="date" value="{{ local_date }}" required>
+                <input id="id_date" type="datetime-local" name="date" value="{{ form_data.date }}" required>
             </div>
 
             <div class="form-group">
-                <label for="id_capacity">Ticket Capacity</label>
-                <input id="id_capacity" type="number" name="capacity" min="1" value="{{ event.capacity }}" required>
+                <label for="id_capacity">Ticket Capacity (Min {{ event.tickets_booked|default:1 }})</label>
+                <input id="id_capacity" type="number" name="capacity" min="{{ event.tickets_booked|default:1 }}" value="{{ form_data.capacity }}" required>
             </div>
 
             <div class="form-group">
                 <label for="id_ticket_price">Ticket Price (KES)</label>
-                <input id="id_ticket_price" type="number" name="ticket_price" min="0" step="0.01" value="{{ event.ticket_price }}" required>
+                <input id="id_ticket_price" type="number" name="ticket_price" min="0" step="0.01" value="{{ form_data.ticket_price }}" required>
             </div>
 
             <div class="form-group full-width">
                 <label for="id_description">Event Description</label>
-                <textarea id="id_description" name="description" rows="4" required placeholder="Event description">{{ event.description }}</textarea>
+                <textarea id="id_description" name="description" rows="4" required placeholder="Event description">{{ form_data.description }}</textarea>
             </div>
 
             <div class="form-group full-width">

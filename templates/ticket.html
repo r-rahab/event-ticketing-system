@@ -19,9 +19,7 @@
                     <div class="ticket-brand">Event Ticket</div>
                     <div style="font-size: 12px; color: #d6d1c7; margin-top: 2px;">Booking Ref: {{ booking.reference }}</div>
                 </div>
-                <span class="ticket-status-badge">
-                    {% if mode == 'reserve' %}Reserved{% else %}Confirmed{% endif %}
-                </span>
+                <span class="ticket-status-badge">{{ booking.get_status_display }}</span>
             </div>
 
             <div class="ticket-body">

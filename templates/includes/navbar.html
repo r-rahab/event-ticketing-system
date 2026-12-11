@@ -6,9 +6,9 @@
         <a href="/#categories" class="nav-tab" data-tab="categories">Categories</a>
         <a href="/#my-tickets" class="nav-tab" data-tab="my-tickets">My Tickets</a>
         <a href="/#about" class="nav-tab" data-tab="about">About</a>
-        <a href="{% url 'contact' %}">Contact</a>
+        <a href="{% url 'contact' %}" class="{% if request.resolver_match.url_name == 'contact' %}active-tab{% endif %}">Contact</a>
         {% if user.is_authenticated %}
-            <a href="{% url 'my_events' %}">My Events</a>
+            <a href="{% url 'my_events' %}" class="{% if request.resolver_match.url_name in 'my_events edit_event event_attendees' %}active-tab{% endif %}">My Events</a>
         {% endif %}
         {% if user.is_staff %}
             <a href="/admin/">Admin</a>

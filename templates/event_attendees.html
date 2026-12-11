@@ -52,6 +52,7 @@
                                     <form method="post" style="display: inline;">
                                         {% csrf_token %}
                                         <input type="hidden" name="ticket_id" value="{{ ticket.id }}">
+                                        <input type="hidden" name="q" value="{{ search }}">
                                         {% if ticket.is_checked_in %}
                                             <button type="submit" class="table-btn">Undo Check-In</button>
                                         {% else %}

@@ -33,49 +33,19 @@
     </section>
 
     <section class="events-section" id="events">
-        <div class="section-heading">
+        <div class="section-heading section-heading-row">
             <h2>Upcoming Events</h2>
+            {% if q or venue or sort or category %}
+                <a href="/" class="cal-action-link">Clear Filters</a>
+            {% endif %}
         </div>
 
         <div class="event-grid">
             {% for event in events %}
-                <article class="cal-event-card">
-                    <div class="cal-badge cal-theme-{% cycle 'brick' 'olive' 'charcoal' 'ochre' 'slate' 'rust' %}">
-                        <div class="cal-badge-top">{{ event.date|date:"M"|upper }}</div>
-                        <div class="cal-badge-body">
-                            <span class="cal-day">{{ event.date|date:"d" }}</span>
-                            <span class="cal-full-date">{{ event.date|date:"d M Y" }}</span>
-                        </div>
-                    </div>
-
-                    <div class="cal-event-info">
-                        <div class="cal-event-top-row">
-                            <h3>
-                                <a href="{% url 'event_detail' event.id %}">
-                                    {{ event.title }}
-                                </a>
-                            </h3>
-                        </div>
-
-                        <div class="cal-pills">
-                            {% if event.ticket_price == 0 %}
-                                <span class="cal-pill cal-pill-free">Free</span>
-                            {% else %}
-                                <span class="cal-pill cal-pill-price">KES {{ event.ticket_price }}</span>
-                            {% endif %}
-                        </div>
-
-                        <p class="cal-desc">{{ event.description|truncatewords:14 }}</p>
-
-                        <div class="cal-event-footer">
-                            <span class="cal-venue">{{ event.venue }}</span>
-                            <a href="{% url 'event_detail' event.id %}" class="cal-action-link">View Details</a>
-                        </div>
-                    </div>
-                </article>
+                {% include 'includes/event_card.html' %}
             {% empty %}
                 <div class="empty-state">
-                    {% if q or venue or sort %}
+                    {% if q or venue or sort or category %}
                         <h3>No matching events found</h3>
                         <p>Try clearing your filters or <a href="/" class="cal-action-link">view all events</a>.</p>
                     {% else %}
@@ -91,7 +61,7 @@
 <section class="tab-panel" id="categories" style="display: none;">
     <div class="panel-card">
         <h2>Event Categories</h2>
-        <p>Select a category to view matching events.</p>
+        <p>Select a category to view matching upcoming events.</p>
 
         <div class="category-grid">
             <a href="/?category=Music#categories" class="category-chip {% if category == 'Music' %}active-category{% endif %}">
@@ -122,46 +92,16 @@
 
         {% if category %}
             <div style="margin-top: 26px;">
-                <h3 style="margin-bottom: 14px;">Events in {{ category }}</h3>
+                <div class="section-heading-row" style="margin-bottom: 14px;">
+                    <h3>Events in {{ category }}</h3>
+                    <a href="/#categories" class="cal-action-link">Clear Category</a>
+                </div>
                 <div class="event-grid">
                     {% for event in events %}
-                        <article class="cal-event-card">
-                            <div class="cal-badge cal-theme-{% cycle 'brick' 'olive' 'charcoal' 'ochre' 'slate' 'rust' %}">
-                                <div class="cal-badge-top">{{ event.date|date:"M"|upper }}</div>
-                                <div class="cal-badge-body">
-                                    <span class="cal-day">{{ event.date|date:"d" }}</span>
-                                    <span class="cal-full-date">{{ event.date|date:"d M Y" }}</span>
-                                </div>
-                            </div>
-
-                            <div class="cal-event-info">
-                                <div class="cal-event-top-row">
-                                    <h3>
-                                        <a href="{% url 'event_detail' event.id %}">
-                                            {{ event.title }}
-                                        </a>
-                                    </h3>
-                                </div>
-
-                                <div class="cal-pills">
-                                    {% if event.ticket_price == 0 %}
-                                        <span class="cal-pill cal-pill-free">Free</span>
-                                    {% else %}
-                                        <span class="cal-pill cal-pill-price">KES {{ event.ticket_price }}</span>
-                                    {% endif %}
-                                </div>
-
-                                <p class="cal-desc">{{ event.description|truncatewords:14 }}</p>
-
-                                <div class="cal-event-footer">
-                                    <span class="cal-venue">{{ event.venue }}</span>
-                                    <a href="{% url 'event_detail' event.id %}" class="cal-action-link">View Details</a>
-                                </div>
-                            </div>
-                        </article>
+                        {% include 'includes/event_card.html' %}
                     {% empty %}
                         <div class="empty-state">
-                            <h3>No events in {{ category }} yet</h3>
+                            <h3>No upcoming events in {{ category }}</h3>
                             <p><a href="/" class="cal-action-link">Show all events</a></p>
                         </div>
                     {% endfor %}
@@ -174,20 +114,22 @@
 <section class="tab-panel" id="my-tickets" style="display: none;">
     <div class="panel-card">
         <h2>My Tickets</h2>
-        <p>Enter the email address you used when booking to view your tickets.</p>
+        <p>Enter your booking email (and optional booking reference) to view and print your tickets.</p>
 
-        <form class="inline-panel-form" action="/#my-tickets" method="get">
+        <form class="inline-panel-form" style="max-width: 680px;" action="/#my-tickets" method="get">
             <input type="email" name="ticket_email" value="{{ ticket_email }}" placeholder="Email address" required>
+            <input type="text" name="ticket_ref" value="{{ ticket_ref }}" placeholder="Booking ref (optional)">
             <button type="submit" class="panel-btn">Find Tickets</button>
         </form>
 
-        {% if ticket_email %}
+        {% if ticket_email or ticket_ref %}
             <div style="margin-top: 22px;">
                 {% if user_bookings %}
                     {% for b in user_bookings %}
                         <div class="booking-row">
                             <div>
                                 <strong>{{ b.event.title }}</strong> — <span class="booking-ref">{{ b.reference }}</span>
+                                <span class="cal-pill cal-pill-free" style="margin-left: 6px;">{{ b.get_status_display }}</span>
                                 <div class="booking-meta">
                                     {{ b.quantity }} ticket(s) • KES {{ b.total_amount }} • {{ b.event.date|date:"D, d M Y" }} • {{ b.event.venue }}
                                 </div>
@@ -198,7 +140,7 @@
                         </div>
                     {% endfor %}
                 {% else %}
-                    <p style="margin-top: 12px;">No bookings found for <strong>{{ ticket_email }}</strong>.</p>
+                    <p style="margin-top: 12px;">No bookings found for your search.</p>
                 {% endif %}
             </div>
         {% endif %}
@@ -218,6 +160,7 @@
                 <div class="alert-success">
                     <strong>Event added:</strong> "{{ created_event.title }}".
                     <a href="{% url 'event_detail' created_event.id %}" class="cal-action-link" style="margin-left: 8px;">View Event</a>
+                    <a href="{% url 'my_events' %}" class="cal-action-link" style="margin-left: 12px;">Manage in My Events</a>
                 </div>
             {% endif %}
 
@@ -231,41 +174,41 @@
 
                 <div class="form-group">
                     <label for="id_title">Event Title</label>
-                    <input id="id_title" type="text" name="title" required placeholder="Event title">
+                    <input id="id_title" type="text" name="title" value="{{ host_form.title }}" required placeholder="Event title">
                 </div>
 
                 <div class="form-group">
                     <label for="id_category">Category</label>
                     <select id="id_category" name="category" required>
                         {% for value, label in categories %}
-                            <option value="{{ value }}">{{ label }}</option>
+                            <option value="{{ value }}" {% if host_form.category == value %}selected{% endif %}>{{ label }}</option>
                         {% endfor %}
                     </select>
                 </div>
 
                 <div class="form-group">
                     <label for="id_venue">Venue / Location</label>
-                    <input id="id_venue" type="text" name="venue" required placeholder="Venue or location">
+                    <input id="id_venue" type="text" name="venue" value="{{ host_form.venue }}" required placeholder="Venue or location">
                 </div>
 
                 <div class="form-group">
                     <label for="id_date">Date &amp; Time</label>
-                    <input id="id_date" type="datetime-local" name="date" required>
+                    <input id="id_date" type="datetime-local" name="date" value="{{ host_form.date }}" required>
                 </div>
 
                 <div class="form-group">
                     <label for="id_capacity">Ticket Capacity</label>
-                    <input id="id_capacity" type="number" name="capacity" min="1" value="100" required>
+                    <input id="id_capacity" type="number" name="capacity" min="1" value="{{ host_form.capacity }}" required>
                 </div>
 
                 <div class="form-group">
                     <label for="id_ticket_price">Ticket Price (KES, 0 for Free)</label>
-                    <input id="id_ticket_price" type="number" name="ticket_price" min="0" step="0.01" value="0" required>
+                    <input id="id_ticket_price" type="number" name="ticket_price" min="0" step="0.01" value="{{ host_form.ticket_price }}" required>
                 </div>
 
                 <div class="form-group full-width">
                     <label for="id_description">Event Description</label>
-                    <textarea id="id_description" name="description" rows="4" required placeholder="Event description"></textarea>
+                    <textarea id="id_description" name="description" rows="4" required placeholder="Event description">{{ host_form.description }}</textarea>
                 </div>
 
                 <div class="form-group full-width">
@@ -288,12 +231,60 @@
 
 <section class="tab-panel" id="about" style="display: none;">
     <div class="panel-card">
-        <h2>About</h2>
+        <h2>About Event &amp; Ticketing</h2>
         <p>
-            This is an Event Organizer and Ticketing System built with Django.
-            Visitors can browse events, filter by category, and book tickets without creating an account.
-            Event organizers can log in to post new events.
+            Event &amp; Ticketing is a straightforward web platform for listing local events and issuing tickets.
+            Attendees can find events and book tickets without creating an account, while organizers can publish events,
+            track ticket sales, and check guests in at the gate.
         </p>
+
+        <div class="about-grid">
+            <div class="about-box">
+                <h3>For Attendees</h3>
+                <ol class="about-steps">
+                    <li>Browse upcoming events by title, venue, price, or category.</li>
+                    <li>Select how many tickets you need and book with your name and email — no signup required.</li>
+                    <li>Receive a printable e-ticket with unique ticket numbers, and look it up anytime under <strong>My Tickets</strong>.</li>
+                </ol>
+            </div>
+
+            <div class="about-box">
+                <h3>For Event Organizers</h3>
+                <ol class="about-steps">
+                    <li>Create an organizer account with your name and optional organization details.</li>
+                    <li>Post events with venue, date, capacity, and KES pricing (or set price to 0 for free events).</li>
+                    <li>Manage your listings in <strong>My Events</strong> and mark ticket numbers as checked in at the entrance.</li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="about-faq">
+            <h3>Common Questions</h3>
+            <div class="faq-list">
+                <div class="faq-item">
+                    <strong>Do I need an account to book tickets?</strong>
+                    <p>No. Only event organizers need an account. Attendees can book directly from any event page.</p>
+                </div>
+                <div class="faq-item">
+                    <strong>How do I find my tickets again later?</strong>
+                    <p>Go to the <strong>My Tickets</strong> tab and enter the email address you used when booking to open and print your tickets.</p>
+                </div>
+                <div class="faq-item">
+                    <strong>Are free events supported?</strong>
+                    <p>Yes. Organizers can set the ticket price to KES 0 and attendees still receive unique ticket numbers for entry.</p>
+                </div>
+                <div class="faq-item">
+                    <strong>How do I get help with a booking or event?</strong>
+                    <p>Use the <a href="{% url 'contact' %}" class="cal-action-link">Contact page</a> to send a message directly to the team.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel-actions" style="margin-top: 24px;">
+            <a href="/" class="panel-btn">Browse Events</a>
+            <a href="/#host-event" class="panel-btn-secondary">Host an Event</a>
+            <a href="{% url 'contact' %}" class="panel-btn-secondary">Contact Us</a>
+        </div>
     </div>
 </section>
 
@@ -303,14 +294,14 @@
         const tabIds = ['categories', 'my-tickets', 'host-event', 'about'];
         const navTabs = document.querySelectorAll('.nav-tab');
         const initialCategory = "{{ category|escapejs }}";
-        const initialTicketEmail = "{{ ticket_email|escapejs }}";
+        const initialTicketLookup = "{{ ticket_email|escapejs }}" !== "" || "{{ ticket_ref|escapejs }}" !== "";
         const hasHostFeedback = "{{ host_error|default:''|escapejs }}" !== "" || "{{ created_event.id|default:''|escapejs }}" !== "";
 
         function updateTabs() {
             let currentHash = window.location.hash.replace('#', '');
             if (!currentHash && initialCategory) {
                 currentHash = 'categories';
-            } else if (!currentHash && initialTicketEmail) {
+            } else if (!currentHash && initialTicketLookup) {
                 currentHash = 'my-tickets';
             } else if (!currentHash && hasHostFeedback) {
                 currentHash = 'host-event';
@@ -340,9 +331,13 @@
 
         document.querySelectorAll('a[href*="#"]').forEach((link) => {
             link.addEventListener('click', function (e) {
-                const parts = this.getAttribute('href').split('#');
+                const href = this.getAttribute('href');
+                if (href.includes('?')) {
+                    return;
+                }
+                const parts = href.split('#');
                 const hashPart = parts[1];
-                if (tabIds.includes(hashPart) && (window.location.pathname === '/' || this.getAttribute('href').startsWith('#'))) {
+                if (tabIds.includes(hashPart) && (window.location.pathname === '/' || href.startsWith('#'))) {
                     e.preventDefault();
                     window.location.hash = '#' + hashPart;
                     updateTabs();

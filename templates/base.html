@@ -14,6 +14,14 @@
 
     {% include 'includes/navbar.html' %}
 
+    {% if messages %}
+        <div class="flash-messages">
+            {% for message in messages %}
+                <div class="alert-success" style="margin: 0;">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
     <main>
         {% block content %}
         {% endblock %}

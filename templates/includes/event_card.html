@@ -1,0 +1,38 @@
+<article class="cal-event-card">
+    <div class="cal-badge cal-theme-{% cycle 'brick' 'olive' 'charcoal' 'ochre' 'slate' 'rust' %}">
+        <div class="cal-badge-top">{{ event.date|date:"M"|upper }}</div>
+        <div class="cal-badge-body">
+            <span class="cal-day">{{ event.date|date:"d" }}</span>
+            <span class="cal-full-date">{{ event.date|date:"D, H:i" }}</span>
+        </div>
+    </div>
+
+    <div class="cal-event-info">
+        <div class="cal-event-top-row">
+            <h3>
+                <a href="{% url 'event_detail' event.id %}">
+                    {{ event.title }}
+                </a>
+            </h3>
+        </div>
+
+        <div class="cal-pills">
+            <span class="cal-pill cal-pill-cat">{{ event.get_category_display }}</span>
+            {% if event.ticket_price == 0 %}
+                <span class="cal-pill cal-pill-free">Free</span>
+            {% else %}
+                <span class="cal-pill cal-pill-price">KES {{ event.ticket_price }}</span>
+            {% endif %}
+            {% if event.tickets_remaining == 0 %}
+                <span class="cal-pill cal-pill-soldout">Sold Out</span>
+            {% endif %}
+        </div>
+
+        <p class="cal-desc">{{ event.description|truncatewords:14 }}</p>
+
+        <div class="cal-event-footer">
+            <span class="cal-venue">{{ event.venue }}</span>
+            <a href="{% url 'event_detail' event.id %}" class="cal-action-link">View Details</a>
+        </div>
+    </div>
+</article>

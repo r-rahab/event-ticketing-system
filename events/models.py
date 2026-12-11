@@ -1,8 +1,9 @@
 from decimal import Decimal
 import uuid
 from django.contrib.auth.models import User
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Sum
+from django.utils import timezone
 
 
 class OrganizerProfile(models.Model):
@@ -43,7 +44,7 @@ class Event(models.Model):
     date = models.DateTimeField()
     capacity = models.PositiveIntegerField(default=100)
     ticket_price = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
-    is_published = models.BooleanField(default=False)
+    is_published = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -52,6 +53,19 @@ class Event(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def is_past(self):
+        return self.date < timezone.now()
+
+    @property
+    def organizer_display(self):
+        if not self.organizer:
+            return ''
+        profile = getattr(self.organizer, 'organizer_profile', None)
+        if profile and profile.organization_name:
+            return profile.organization_name
+        return self.organizer.username
 
     @property
     def tickets_booked(self):
@@ -64,11 +78,17 @@ class Event(models.Model):
 
 
 class Booking(models.Model):
+    STATUS_CHOICES = [
+        ('confirmed', 'Confirmed'),
+        ('reserved', 'Reserved'),
+    ]
+
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='bookings')
     reference = models.CharField(max_length=20, unique=True, editable=False)
     attendee_name = models.CharField(max_length=150)
     attendee_email = models.EmailField()
     quantity = models.PositiveIntegerField(default=1)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='confirmed')
     total_amount = models.DecimalField(max_digits=10, decimal_places=2, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -78,46 +98,23 @@ class Booking(models.Model):
     def save(self, *args, **kwargs):
         is_new = self.pk is None
         if not self.reference:
-            self.reference = f"TKT-{uuid.uuid4().hex[:6].upper()}"
+            while True:
+                ref = f"TKT-{uuid.uuid4().hex[:6].upper()}"
+                if not Booking.objects.filter(reference=ref).exists():
+                    self.reference = ref
+                    break
         self.total_amount = self.event.ticket_price * self.quantity
-        super().save(*args, **kwargs)
-        if is_new:
-            for i in range(1, self.quantity + 1):
-                Ticket.objects.create(
-                    booking=self,
-                    ticket_number=f"{self.reference}-{i:02d}",
-                )
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if is_new:
+                for i in range(1, self.quantity + 1):
+                    Ticket.objects.create(
+                        booking=self,
+                        ticket_number=f"{self.reference}-{i:02d}",
+                    )
 
     def __str__(self):
         return f"{self.reference} - {self.attendee_name} ({self.event.title})"
-
-
-class Ticket(models.Model):
-    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name='tickets')
-    ticket_number = models.CharField(max_length=25, unique=True)
-    is_checked_in = models.BooleanField(default=False)
-    checked_in_at = models.DateTimeField(null=True, blank=True)
-
-    class Meta:
-        ordering = ['ticket_number']
-
-    def __str__(self):
-        return f"{self.ticket_number} ({'Checked In' if self.is_checked_in else 'Valid'})"
-
-
-class ContactMessage(models.Model):
-    name = models.CharField(max_length=120)
-    email = models.EmailField()
-    subject = models.CharField(max_length=200)
-    message = models.TextField()
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ['-created_at']
-
-    def __str__(self):
-        return f"{self.subject} - {self.name}"
-
 
 
 class Ticket(models.Model):

@@ -3,267 +3,6 @@
 {% block title %}{{ event.title }} | Event & Ticketing{% endblock %}
 
 {% block content %}
-<style>
-    .ed-page {
-        background: #faf8f5;
-        min-height: calc(100vh - 120px);
-        padding: 32px 8% 56px;
-    }
-
-    .ed-container {
-        max-width: 1020px;
-        margin: 0 auto;
-    }
-
-    .ed-back-link {
-        display: inline-block;
-        text-decoration: none;
-        color: #1c1917;
-        font-weight: bold;
-        font-size: 14px;
-        margin-bottom: 18px;
-    }
-
-    .ed-back-link:hover {
-        color: #b84a39;
-        text-decoration: underline;
-    }
-
-    .ed-layout {
-        display: grid;
-        grid-template-columns: 1.25fr 1fr;
-        gap: 24px;
-        align-items: start;
-    }
-
-    .ed-info-card {
-        background: #ffffff;
-        border-radius: 4px;
-        overflow: hidden;
-        border: 1px solid #d6d1c7;
-    }
-
-    .ed-banner {
-        background: #292524;
-        padding: 24px 28px;
-        color: #faf8f5;
-        border-bottom: 3px solid #b84a39;
-    }
-
-    .ed-category-tag {
-        display: inline-block;
-        background: #b84a39;
-        color: #ffffff;
-        font-size: 11px;
-        font-weight: bold;
-        letter-spacing: 0.6px;
-        text-transform: uppercase;
-        padding: 4px 9px;
-        border-radius: 2px;
-        margin-bottom: 10px;
-    }
-
-    .ed-banner h1 {
-        font-size: 28px;
-        line-height: 1.22;
-        margin: 0;
-    }
-
-    .ed-body {
-        padding: 24px 28px;
-    }
-
-    .ed-meta-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 12px;
-        margin-bottom: 22px;
-    }
-
-    .ed-meta-box {
-        background: #faf8f5;
-        border: 1px solid #e2ddd3;
-        border-radius: 3px;
-        padding: 12px 14px;
-    }
-
-    .ed-meta-label {
-        display: block;
-        font-size: 11px;
-        text-transform: uppercase;
-        letter-spacing: 0.6px;
-        color: #78716c;
-        font-weight: bold;
-        margin-bottom: 4px;
-    }
-
-    .ed-meta-value {
-        font-size: 14px;
-        font-weight: bold;
-        color: #1c1917;
-    }
-
-    .ed-about-heading {
-        font-size: 16px;
-        color: #1c1917;
-        margin-bottom: 8px;
-    }
-
-    .ed-description {
-        color: #44403c;
-        font-size: 14.5px;
-        line-height: 1.65;
-    }
-
-    .ed-checkout-card {
-        background: #ffffff;
-        border-radius: 4px;
-        padding: 24px;
-        border: 1px solid #d6d1c7;
-        position: sticky;
-        top: 24px;
-    }
-
-    .ed-price-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: baseline;
-        padding-bottom: 14px;
-        margin-bottom: 18px;
-        border-bottom: 1px solid #e7e2d9;
-    }
-
-    .ed-price-amount {
-        font-size: 24px;
-        font-weight: bold;
-        color: #1c1917;
-    }
-
-    .ed-price-note {
-        font-size: 13px;
-        color: #57534e;
-    }
-
-    .ed-form {
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-    }
-
-    .ed-field label {
-        display: block;
-        font-size: 13px;
-        font-weight: bold;
-        color: #1c1917;
-        margin-bottom: 5px;
-    }
-
-    .ed-field input {
-        width: 100%;
-        padding: 10px 12px;
-        border: 1px solid #c4bdb2;
-        border-radius: 3px;
-        font-size: 14px;
-        color: #1c1917;
-        background: #ffffff;
-    }
-
-    .ed-field input:focus {
-        outline: none;
-        border-color: #b84a39;
-    }
-
-    .ed-total-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        background: #faf8f5;
-        border: 1px solid #e2ddd3;
-        border-radius: 3px;
-        padding: 11px 14px;
-        font-size: 14px;
-    }
-
-    .ed-btn-row {
-        display: flex;
-        gap: 10px;
-        margin-top: 4px;
-    }
-
-    .ed-btn-buy {
-        flex: 1;
-        background: #b84a39;
-        color: #ffffff;
-        border: none;
-        border-radius: 3px;
-        padding: 11px 14px;
-        font-size: 14px;
-        font-weight: bold;
-        cursor: pointer;
-    }
-
-    .ed-btn-buy:hover {
-        background: #993b2d;
-    }
-
-    .ed-btn-reserve {
-        flex: 1;
-        background: #3f5e4d;
-        color: #ffffff;
-        border: none;
-        border-radius: 3px;
-        padding: 11px 14px;
-        font-size: 14px;
-        font-weight: bold;
-        cursor: pointer;
-    }
-
-    .ed-btn-reserve:hover {
-        background: #2f493b;
-    }
-
-    .ed-alert-success {
-        background: #eaf0ec;
-        border: 1px solid #b5cabd;
-        color: #294134;
-        border-radius: 3px;
-        padding: 14px;
-        margin-bottom: 16px;
-        font-size: 13.5px;
-        line-height: 1.6;
-    }
-
-    .ed-alert-error {
-        background: #fbeae8;
-        border: 1px solid #e3b4ae;
-        color: #8c2d20;
-        border-radius: 3px;
-        padding: 12px 14px;
-        margin-bottom: 16px;
-        font-size: 13.5px;
-    }
-
-    @media (max-width: 860px) {
-        .ed-layout {
-            grid-template-columns: 1fr;
-        }
-
-        .ed-checkout-card {
-            position: static;
-        }
-    }
-
-    @media (max-width: 520px) {
-        .ed-meta-grid {
-            grid-template-columns: 1fr;
-        }
-
-        .ed-btn-row {
-            flex-direction: column;
-        }
-    }
-</style>
-
 <div class="ed-page">
     <div class="ed-container">
         <a href="/" class="ed-back-link">← Back to All Events</a>
@@ -273,6 +12,9 @@
                 <div class="ed-banner">
                     <span class="ed-category-tag">{{ event.get_category_display|default:"Event" }}</span>
                     <h1>{{ event.title }}</h1>
+                    {% if event.organizer_display %}
+                        <div class="ed-organizer">Hosted by {{ event.organizer_display }}</div>
+                    {% endif %}
                 </div>
 
                 <div class="ed-body">
@@ -289,7 +31,15 @@
 
                         <div class="ed-meta-box">
                             <span class="ed-meta-label">Availability</span>
-                            <span class="ed-meta-value">{{ event.tickets_remaining }} of {{ event.capacity }} left</span>
+                            <span class="ed-meta-value">
+                                {% if event.is_past %}
+                                    Closed
+                                {% elif event.tickets_remaining == 0 %}
+                                    Sold Out
+                                {% else %}
+                                    Available
+                                {% endif %}
+                            </span>
                         </div>
 
                         <div class="ed-meta-box">
@@ -301,7 +51,7 @@
                     </div>
 
                     <h3 class="ed-about-heading">About This Event</h3>
-                    <p class="ed-description">{{ event.description }}</p>
+                    <p class="ed-description">{{ event.description|linebreaksbr }}</p>
                 </div>
             </div>
 
@@ -313,46 +63,29 @@
                     <span class="ed-price-note">per ticket</span>
                 </div>
 
-                {% if booking %}
-                    <div class="ed-alert-success">
-                        <strong>
-                            {% if mode == 'buy' %}Tickets Confirmed!{% else %}Tickets Reserved!{% endif %}
-                        </strong>
-                        • Ref: <strong style="font-family: monospace;">{{ booking.reference }}</strong><br>
-                        <strong>{{ booking.attendee_name }}</strong> ({{ booking.attendee_email }})<br>
-                        {{ booking.quantity }} ticket(s) • Total: <strong>KES {{ booking.total_amount }}</strong><br>
-                        <div style="margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;">
-                            <a href="{% url 'ticket_view' booking.reference %}" class="panel-btn" style="padding: 7px 12px; font-size: 13px;">
-                                View &amp; Print Ticket
-                            </a>
-                            <a href="/?ticket_email={{ booking.attendee_email|urlencode }}#my-tickets" class="panel-btn-secondary" style="padding: 7px 12px; font-size: 13px;">
-                                My Tickets
-                            </a>
-                        </div>
-                    </div>
-                {% endif %}
-
                 {% if error %}
                     <div class="ed-alert-error">{{ error }}</div>
                 {% endif %}
 
-                {% if event.tickets_remaining > 0 %}
+                {% if event.is_past %}
+                    <p style="font-weight: bold; color: #57534e;">This event has already taken place. Booking is closed.</p>
+                {% elif event.tickets_remaining > 0 %}
                     <form method="post" class="ed-form">
                         {% csrf_token %}
 
                         <div class="ed-field">
                             <label for="id_attendee_name">Full Name</label>
-                            <input id="id_attendee_name" type="text" name="attendee_name" required placeholder="Full name">
+                            <input id="id_attendee_name" type="text" name="attendee_name" value="{{ form_data.attendee_name }}" required placeholder="Full name">
                         </div>
 
                         <div class="ed-field">
                             <label for="id_attendee_email">Email Address</label>
-                            <input id="id_attendee_email" type="email" name="attendee_email" required placeholder="Email address">
+                            <input id="id_attendee_email" type="email" name="attendee_email" value="{{ form_data.attendee_email }}" required placeholder="Email address">
                         </div>
 
                         <div class="ed-field">
-                            <label for="id_quantity">Tickets (Max {{ event.tickets_remaining }})</label>
-                            <input id="id_quantity" type="number" name="quantity" min="1" max="{{ event.tickets_remaining }}" value="1" required>
+                            <label for="id_quantity">Number of Tickets</label>
+                            <input id="id_quantity" type="number" name="quantity" min="1" max="{{ event.tickets_remaining }}" value="{{ form_data.quantity }}" required>
                         </div>
 
                         <div class="ed-total-row">

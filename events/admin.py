@@ -10,16 +10,16 @@ class OrganizerProfileAdmin(admin.ModelAdmin):
 
 @admin.register(Event)
 class EventAdmin(admin.ModelAdmin):
-    list_display = ('title', 'organizer', 'category', 'venue', 'date', 'ticket_price', 'capacity', 'tickets_booked', 'tickets_remaining')
-    list_filter = ('category', 'date', 'organizer')
+    list_display = ('title', 'organizer', 'category', 'venue', 'date', 'ticket_price', 'capacity', 'tickets_booked', 'tickets_remaining', 'is_published')
+    list_filter = ('category', 'is_published', 'date', 'organizer')
     search_fields = ('title', 'venue', 'description')
     ordering = ('date',)
 
 
 @admin.register(Booking)
 class BookingAdmin(admin.ModelAdmin):
-    list_display = ('reference', 'event', 'attendee_name', 'attendee_email', 'quantity', 'total_amount', 'created_at')
-    list_filter = ('event', 'created_at')
+    list_display = ('reference', 'event', 'attendee_name', 'attendee_email', 'quantity', 'status', 'total_amount', 'created_at')
+    list_filter = ('status', 'event', 'created_at')
     search_fields = ('reference', 'attendee_name', 'attendee_email', 'event__title')
     readonly_fields = ('reference', 'total_amount', 'created_at')
 
