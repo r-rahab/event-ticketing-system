@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block title %}Ticket {{ booking.reference }} | Event & Ticketing{% endblock %}
+
+{% block content %}
+<section class="ticket-page">
+    <div class="ticket-wrapper">
+        <div class="ticket-top-actions">
+            <a href="{% url 'event_detail' event.id %}" class="cal-action-link">← Back to Event</a>
+            <div style="display: flex; gap: 10px;">
+                <a href="/?ticket_email={{ booking.attendee_email|urlencode }}#my-tickets" class="panel-btn-secondary">My Tickets</a>
+                <button type="button" onclick="window.print()" class="panel-btn">Print Ticket</button>
+            </div>
+        </div>
+
+        <div class="ticket-stub">
+            <div class="ticket-header">
+                <div>
+                    <div class="ticket-brand">Event Ticket</div>
+                    <div style="font-size: 12px; color: #d6d1c7; margin-top: 2px;">Booking Ref: {{ booking.reference }}</div>
+                </div>
+                <span class="ticket-status-badge">
+                    {% if mode == 'reserve' %}Reserved{% else %}Confirmed{% endif %}
+                </span>
+            </div>
+
+            <div class="ticket-body">
+                <div class="ticket-event-cat">{{ event.get_category_display }}</div>
+                <h1 class="ticket-event-title">{{ event.title }}</h1>
+
+                <div class="ticket-details-grid">
+                    <div>
+                        <span class="ticket-field-label">Attendee Name</span>
+                        <span class="ticket-field-value">{{ booking.attendee_name }}</span>
+                    </div>
+
+                    <div>
+                        <span class="ticket-field-label">Attendee Email</span>
+                        <span class="ticket-field-value">{{ booking.attendee_email }}</span>
+                    </div>
+
+                    <div>
+                        <span class="ticket-field-label">Date &amp; Time</span>
+                        <span class="ticket-field-value">{{ event.date|date:"D, d M Y • H:i" }}</span>
+                    </div>
+
+                    <div>
+                        <span class="ticket-field-label">Venue</span>
+                        <span class="ticket-field-value">{{ event.venue }}</span>
+                    </div>
+
+                    <div>
+                        <span class="ticket-field-label">Quantity</span>
+                        <span class="ticket-field-value">{{ booking.quantity }} Ticket(s)</span>
+                    </div>
+
+                    <div>
+                        <span class="ticket-field-label">Total Amount</span>
+                        <span class="ticket-field-value">
+                            {% if booking.total_amount == 0 %}Free{% else %}KES {{ booking.total_amount }}{% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ticket-codes-section">
+                <div class="ticket-codes-title">Unique Ticket Number(s)</div>
+                <div class="ticket-code-list">
+                    {% for ticket in tickets %}
+                        <span class="ticket-code-box">
+                            {{ ticket.ticket_number }}
+                            {% if ticket.is_checked_in %}
+                                <small style="color: #3f5e4d; font-family: sans-serif; font-size: 11px; margin-left: 6px;">(Checked In)</small>
+                            {% endif %}
+                        </span>
+                    {% endfor %}
+                </div>
+                <p class="ticket-note">
+                    Issued on {{ booking.created_at|date:"d M Y, H:i" }}. Show this ticket number at the entrance or print this page.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

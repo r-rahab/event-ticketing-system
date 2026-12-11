@@ -1,9 +1,12 @@
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth.models import User
 from django.db.models import Q
 from django.shortcuts import render, get_object_or_404, redirect
 from django.utils import timezone
-from .models import Event, Booking
+from .models import OrganizerProfile, Event, Booking, Ticket, ContactMessage
 
 
 def home(request):
@@ -11,6 +14,9 @@ def home(request):
     created_event = None
 
     if request.method == 'POST' and request.POST.get('form_type') == 'host_event':
+        if not request.user.is_authenticated:
+            return redirect('/login/?next=/#host-event')
+
         title = request.POST.get('title', '').strip()
         category = request.POST.get('category', 'Community').strip()
         venue = request.POST.get('venue', '').strip()
@@ -47,6 +53,7 @@ def home(request):
             host_error = "Ticket price cannot be negative."
         else:
             created_event = Event.objects.create(
+                organizer=request.user,
                 title=title,
                 category=category,
                 description=description,
@@ -141,7 +148,7 @@ def event_detail(request, event_id):
                 attendee_email=attendee_email,
                 quantity=quantity,
             )
-            return redirect(f"/event/{event.id}/?booked={booking.reference}&mode={mode}")
+            return redirect(f"/ticket/{booking.reference}/?mode={mode}")
 
     booked_ref = request.GET.get('booked', '').strip()
     mode = request.GET.get('mode', 'reserve').strip()
@@ -154,3 +161,250 @@ def event_detail(request, event_id):
         'booking': booking,
         'mode': mode,
     })
+
+
+def ticket_view(request, reference):
+    booking = get_object_or_404(Booking.objects.select_related('event'), reference=reference)
+    mode = request.GET.get('mode', 'confirmed').strip()
+
+    tickets = list(booking.tickets.all())
+    if not tickets:
+        for i in range(1, booking.quantity + 1):
+            tickets.append(
+                Ticket.objects.create(
+                    booking=booking,
+                    ticket_number=f"{booking.reference}-{i:02d}",
+                )
+            )
+
+    return render(request, 'ticket.html', {
+        'booking': booking,
+        'event': booking.event,
+        'tickets': tickets,
+        'mode': mode,
+    })
+
+
+def contact(request):
+    sent = False
+    error = None
+
+    if request.method == 'POST':
+        name = request.POST.get('name', '').strip()
+        email = request.POST.get('email', '').strip()
+        subject = request.POST.get('subject', '').strip()
+        message = request.POST.get('message', '').strip()
+
+        if not name or not email or not subject or not message:
+            error = "Please fill in all fields."
+        else:
+            ContactMessage.objects.create(
+                name=name,
+                email=email,
+                subject=subject,
+                message=message,
+            )
+            sent = True
+
+    return render(request, 'contact.html', {
+        'sent': sent,
+        'error': error,
+    })
+
+
+@login_required(login_url='login')
+def my_events(request):
+    if request.user.is_staff:
+        events = Event.objects.all().order_by('-created_at')
+    else:
+        events = Event.objects.filter(organizer=request.user).order_by('-created_at')
+
+    profile = OrganizerProfile.objects.filter(user=request.user).first()
+    return render(request, 'my_events.html', {
+        'events': events,
+        'profile': profile,
+    })
+
+
+@login_required(login_url='login')
+def edit_event(request, event_id):
+    if request.user.is_staff:
+        event = get_object_or_404(Event, id=event_id)
+    else:
+        event = get_object_or_404(Event, id=event_id, organizer=request.user)
+
+    error = None
+
+    if request.method == 'POST':
+        title = request.POST.get('title', '').strip()
+        category = request.POST.get('category', event.category).strip()
+        venue = request.POST.get('venue', '').strip()
+        date_str = request.POST.get('date', '').strip()
+        description = request.POST.get('description', '').strip()
+
+        try:
+            capacity = int(request.POST.get('capacity', str(event.capacity)))
+        except ValueError:
+            capacity = 0
+
+        try:
+            ticket_price = Decimal(request.POST.get('ticket_price', str(event.ticket_price)).strip() or '0')
+        except InvalidOperation:
+            ticket_price = Decimal('-1')
+
+        parsed_date = None
+        if date_str:
+            try:
+                naive_dt = datetime.fromisoformat(date_str)
+                parsed_date = timezone.make_aware(naive_dt) if timezone.is_naive(naive_dt) else naive_dt
+            except ValueError:
+                parsed_date = None
+
+        if not title or not venue or not description or not parsed_date:
+            error = "Please fill in all required fields."
+        elif capacity < 1:
+            error = "Capacity must be at least 1."
+        elif ticket_price < 0:
+            error = "Ticket price cannot be negative."
+        else:
+            event.title = title
+            event.category = category
+            event.venue = venue
+            event.date = parsed_date
+            event.capacity = capacity
+            event.ticket_price = ticket_price
+            event.description = description
+            event.save()
+            return redirect('my_events')
+
+    local_date = timezone.localtime(event.date).strftime('%Y-%m-%dT%H:%M')
+    return render(request, 'edit_event.html', {
+        'event': event,
+        'categories': Event.CATEGORY_CHOICES,
+        'local_date': local_date,
+        'error': error,
+    })
+
+
+@login_required(login_url='login')
+def delete_event(request, event_id):
+    if request.user.is_staff:
+        event = get_object_or_404(Event, id=event_id)
+    else:
+        event = get_object_or_404(Event, id=event_id, organizer=request.user)
+
+    if request.method == 'POST':
+        event.delete()
+    return redirect('my_events')
+
+
+@login_required(login_url='login')
+def event_attendees(request, event_id):
+    if request.user.is_staff:
+        event = get_object_or_404(Event, id=event_id)
+    else:
+        event = get_object_or_404(Event, id=event_id, organizer=request.user)
+
+    if request.method == 'POST':
+        ticket_id = request.POST.get('ticket_id')
+        ticket = get_object_or_404(Ticket, id=ticket_id, booking__event=event)
+        ticket.is_checked_in = not ticket.is_checked_in
+        ticket.checked_in_at = timezone.now() if ticket.is_checked_in else None
+        ticket.save()
+        return redirect('event_attendees', event_id=event.id)
+
+    search = request.GET.get('q', '').strip()
+    tickets = Ticket.objects.filter(booking__event=event).select_related('booking')
+    if search:
+        tickets = tickets.filter(
+            Q(ticket_number__icontains=search)
+            | Q(booking__attendee_name__icontains=search)
+            | Q(booking__attendee_email__icontains=search)
+        )
+
+    checked_in_count = Ticket.objects.filter(booking__event=event, is_checked_in=True).count()
+    total_tickets = Ticket.objects.filter(booking__event=event).count()
+
+    return render(request, 'event_attendees.html', {
+        'event': event,
+        'tickets': tickets,
+        'search': search,
+        'checked_in_count': checked_in_count,
+        'total_tickets': total_tickets,
+    })
+
+
+def organizer_login(request):
+    if request.user.is_authenticated:
+        return redirect('my_events')
+
+    error = None
+    next_url = request.GET.get('next', '/my-events/')
+
+    if request.method == 'POST':
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '')
+        next_url = request.POST.get('next', '/my-events/') or '/my-events/'
+
+        user = authenticate(request, username=username, password=password)
+        if user is not None:
+            login(request, user)
+            return redirect(next_url)
+        else:
+            error = "Invalid username or password. Please try again."
+
+    return render(request, 'login.html', {
+        'error': error,
+        'next': next_url,
+    })
+
+
+def organizer_signup(request):
+    if request.user.is_authenticated:
+        return redirect('my_events')
+
+    error = None
+    username = ''
+    email = ''
+    organization_name = ''
+    phone = ''
+
+    if request.method == 'POST':
+        username = request.POST.get('username', '').strip()
+        email = request.POST.get('email', '').strip()
+        organization_name = request.POST.get('organization_name', '').strip()
+        phone = request.POST.get('phone', '').strip()
+        password = request.POST.get('password', '')
+        confirm_password = request.POST.get('confirm_password', '')
+
+        if not username or not email or not password:
+            error = "Please fill in all required fields."
+        elif User.objects.filter(username=username).exists():
+            error = "That username is already taken."
+        elif len(password) < 6:
+            error = "Password must be at least 6 characters long."
+        elif password != confirm_password:
+            error = "Passwords do not match."
+        else:
+            user = User.objects.create_user(username=username, email=email, password=password)
+            OrganizerProfile.objects.create(
+                user=user,
+                organization_name=organization_name,
+                phone=phone,
+            )
+            login(request, user)
+            return redirect('my_events')
+
+    return render(request, 'signup.html', {
+        'error': error,
+        'username': username,
+        'email': email,
+        'organization_name': organization_name,
+        'phone': phone,
+    })
+
+
+def organizer_logout(request):
+    if request.method == 'POST':
+        logout(request)
+    return redirect('/')

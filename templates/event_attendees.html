@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block title %}Attendees - {{ event.title }} | Event & Ticketing{% endblock %}
+
+{% block content %}
+<section class="tab-panel">
+    <div class="panel-card">
+        <div class="dashboard-header">
+            <div>
+                <h2>Attendees &amp; Check-In</h2>
+                <p style="color: #57534e; font-size: 14px;">
+                    <strong>{{ event.title }}</strong> • {{ checked_in_count }} of {{ total_tickets }} ticket(s) checked in
+                </p>
+            </div>
+            <a href="{% url 'my_events' %}" class="panel-btn-secondary">← Back to My Events</a>
+        </div>
+
+        <form method="get" class="inline-panel-form" style="margin-bottom: 20px;">
+            <input type="text" name="q" value="{{ search }}" placeholder="Search ticket number, name, or email">
+            <button type="submit" class="panel-btn">Search</button>
+            {% if search %}
+                <a href="{% url 'event_attendees' event.id %}" class="panel-btn-secondary">Clear</a>
+            {% endif %}
+        </form>
+
+        {% if tickets %}
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Ticket Number</th>
+                            <th>Attendee Name</th>
+                            <th>Email</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ticket in tickets %}
+                            <tr>
+                                <td style="font-family: monospace; font-weight: bold;">{{ ticket.ticket_number }}</td>
+                                <td>{{ ticket.booking.attendee_name }}</td>
+                                <td>{{ ticket.booking.attendee_email }}</td>
+                                <td>
+                                    {% if ticket.is_checked_in %}
+                                        <span class="cal-pill cal-pill-free">Checked In</span>
+                                    {% else %}
+                                        <span class="cal-pill cal-pill-price">Not Checked In</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <form method="post" style="display: inline;">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="ticket_id" value="{{ ticket.id }}">
+                                        {% if ticket.is_checked_in %}
+                                            <button type="submit" class="table-btn">Undo Check-In</button>
+                                        {% else %}
+                                            <button type="submit" class="table-btn table-btn-olive">Check In</button>
+                                        {% endif %}
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state" style="margin-top: 16px;">
+                <h3>No tickets found</h3>
+                <p>{% if search %}No tickets matched "{{ search }}".{% else %}No one has booked this event yet.{% endif %}</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

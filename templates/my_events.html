@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}My Events | Event & Ticketing{% endblock %}
+
+{% block content %}
+<section class="tab-panel">
+    <div class="panel-card">
+        <div class="dashboard-header">
+            <div>
+                <h2>My Events</h2>
+                <p style="color: #57534e; font-size: 14px;">
+                    Signed in as <strong>{{ user.username }}</strong>{% if profile and profile.organization_name %} ({{ profile.organization_name }}){% endif %}.
+                </p>
+            </div>
+            <a href="/#host-event" class="panel-btn">Add New Event</a>
+        </div>
+
+        {% if events %}
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Event</th>
+                            <th>Date</th>
+                            <th>Venue</th>
+                            <th>Price</th>
+                            <th>Tickets Sold</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in events %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'event_detail' event.id %}" class="cal-action-link">{{ event.title }}</a>
+                                    <div style="font-size: 12px; color: #78716c;">{{ event.get_category_display }}</div>
+                                </td>
+                                <td>{{ event.date|date:"d M Y, H:i" }}</td>
+                                <td>{{ event.venue }}</td>
+                                <td>{% if event.ticket_price == 0 %}Free{% else %}KES {{ event.ticket_price }}{% endif %}</td>
+                                <td>{{ event.tickets_booked }} / {{ event.capacity }}</td>
+                                <td>
+                                    <div class="table-actions">
+                                        <a href="{% url 'event_attendees' event.id %}" class="table-btn table-btn-olive">Attendees</a>
+                                        <a href="{% url 'edit_event' event.id %}" class="table-btn">Edit</a>
+                                        <form method="post" action="{% url 'delete_event' event.id %}" style="display: inline;" onsubmit="return confirm('Delete this event?');">
+                                            {% csrf_token %}
+                                            <button type="submit" class="table-btn table-btn-danger">Delete</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="empty-state" style="margin-top: 20px;">
+                <h3>No events created yet</h3>
+                <p>Click "Add New Event" above to post your first event.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

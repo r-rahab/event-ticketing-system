@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Event | Event & Ticketing{% endblock %}
+
+{% block content %}
+<section class="tab-panel">
+    <div class="panel-card">
+        <div class="dashboard-header">
+            <div>
+                <h2>Edit Event</h2>
+                <p style="color: #57534e; font-size: 14px;">Update details for {{ event.title }}.</p>
+            </div>
+            <a href="{% url 'my_events' %}" class="panel-btn-secondary">← Back to My Events</a>
+        </div>
+
+        {% if error %}
+            <div class="alert-error">{{ error }}</div>
+        {% endif %}
+
+        <form method="post" class="form-grid">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="id_title">Event Title</label>
+                <input id="id_title" type="text" name="title" value="{{ event.title }}" required placeholder="Event title">
+            </div>
+
+            <div class="form-group">
+                <label for="id_category">Category</label>
+                <select id="id_category" name="category" required>
+                    {% for value, label in categories %}
+                        <option value="{{ value }}" {% if event.category == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="id_venue">Venue / Location</label>
+                <input id="id_venue" type="text" name="venue" value="{{ event.venue }}" required placeholder="Venue or location">
+            </div>
+
+            <div class="form-group">
+                <label for="id_date">Date &amp; Time</label>
+                <input id="id_date" type="datetime-local" name="date" value="{{ local_date }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="id_capacity">Ticket Capacity</label>
+                <input id="id_capacity" type="number" name="capacity" min="1" value="{{ event.capacity }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="id_ticket_price">Ticket Price (KES)</label>
+                <input id="id_ticket_price" type="number" name="ticket_price" min="0" step="0.01" value="{{ event.ticket_price }}" required>
+            </div>
+
+            <div class="form-group full-width">
+                <label for="id_description">Event Description</label>
+                <textarea id="id_description" name="description" rows="4" required placeholder="Event description">{{ event.description }}</textarea>
+            </div>
+
+            <div class="form-group full-width">
+                <div>
+                    <button type="submit" class="panel-btn">Save Changes</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}

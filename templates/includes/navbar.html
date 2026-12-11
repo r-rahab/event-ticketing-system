@@ -1,13 +1,31 @@
 <nav class="navbar">
-    <a href="/" class="logo">EventHub.</a>
+    <a href="/" class="logo">Event &amp; Ticketing</a>
 
     <div class="nav-links">
         <a href="/" class="nav-tab" data-tab="home">Home</a>
         <a href="/#categories" class="nav-tab" data-tab="categories">Categories</a>
         <a href="/#my-tickets" class="nav-tab" data-tab="my-tickets">My Tickets</a>
         <a href="/#about" class="nav-tab" data-tab="about">About</a>
-        <a href="/admin/">Admin</a>
+        <a href="{% url 'contact' %}">Contact</a>
+        {% if user.is_authenticated %}
+            <a href="{% url 'my_events' %}">My Events</a>
+        {% endif %}
+        {% if user.is_staff %}
+            <a href="/admin/">Admin</a>
+        {% endif %}
     </div>
 
-    <a href="/#host-event" class="nav-cta">Host an Event</a>
+    <div class="nav-actions">
+        {% if user.is_authenticated %}
+            <span class="nav-user">Hi, {{ user.username }}</span>
+            <a href="/#host-event" class="nav-cta">Host an Event</a>
+            <form action="{% url 'logout' %}" method="post" class="nav-logout-form">
+                {% csrf_token %}
+                <button type="submit" class="nav-logout-btn">Log Out</button>
+            </form>
+        {% else %}
+            <a href="{% url 'login' %}" class="nav-auth-link">Organizer Login</a>
+            <a href="/#host-event" class="nav-cta">Host an Event</a>
+        {% endif %}
+    </div>
 </nav>

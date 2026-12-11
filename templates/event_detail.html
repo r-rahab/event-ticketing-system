@@ -1,91 +1,89 @@
 {% extends 'base.html' %}
 
-{% block title %}{{ event.title }} | EventHub{% endblock %}
+{% block title %}{{ event.title }} | Event & Ticketing{% endblock %}
 
 {% block content %}
 <style>
     .ed-page {
-        background: #eef3f6;
+        background: #faf8f5;
         min-height: calc(100vh - 120px);
-        padding: 36px 8% 64px;
+        padding: 32px 8% 56px;
     }
 
     .ed-container {
-        max-width: 1040px;
+        max-width: 1020px;
         margin: 0 auto;
     }
 
     .ed-back-link {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
+        display: inline-block;
         text-decoration: none;
-        color: #0f4c5c;
+        color: #1c1917;
         font-weight: bold;
         font-size: 14px;
-        margin-bottom: 20px;
-        transition: color 0.2s;
+        margin-bottom: 18px;
     }
 
     .ed-back-link:hover {
-        color: #e07a16;
+        color: #b84a39;
+        text-decoration: underline;
     }
 
     .ed-layout {
         display: grid;
         grid-template-columns: 1.25fr 1fr;
-        gap: 28px;
+        gap: 24px;
         align-items: start;
     }
 
     .ed-info-card {
         background: #ffffff;
-        border-radius: 16px;
+        border-radius: 4px;
         overflow: hidden;
-        border: 1px solid #d9e3ea;
-        box-shadow: 0 10px 28px rgba(15, 76, 92, 0.07);
+        border: 1px solid #d6d1c7;
     }
 
     .ed-banner {
-        background: linear-gradient(135deg, #0f4c5c 0%, #186f7c 65%, #e07a16 140%);
-        padding: 28px 32px;
-        color: #ffffff;
+        background: #292524;
+        padding: 24px 28px;
+        color: #faf8f5;
+        border-bottom: 3px solid #b84a39;
     }
 
     .ed-category-tag {
         display: inline-block;
-        background: rgba(255, 255, 255, 0.16);
-        color: #ffd180;
-        font-size: 12px;
+        background: #b84a39;
+        color: #ffffff;
+        font-size: 11px;
         font-weight: bold;
         letter-spacing: 0.6px;
         text-transform: uppercase;
-        padding: 5px 12px;
-        border-radius: 999px;
-        margin-bottom: 12px;
+        padding: 4px 9px;
+        border-radius: 2px;
+        margin-bottom: 10px;
     }
 
     .ed-banner h1 {
-        font-size: 30px;
-        line-height: 1.2;
+        font-size: 28px;
+        line-height: 1.22;
         margin: 0;
     }
 
     .ed-body {
-        padding: 28px 32px;
+        padding: 24px 28px;
     }
 
     .ed-meta-grid {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
-        gap: 14px;
-        margin-bottom: 24px;
+        gap: 12px;
+        margin-bottom: 22px;
     }
 
     .ed-meta-box {
-        background: #f6f9fb;
-        border: 1px solid #e2ebf0;
-        border-radius: 10px;
+        background: #faf8f5;
+        border: 1px solid #e2ddd3;
+        border-radius: 3px;
         padding: 12px 14px;
     }
 
@@ -94,7 +92,7 @@
         font-size: 11px;
         text-transform: uppercase;
         letter-spacing: 0.6px;
-        color: #6c7d88;
+        color: #78716c;
         font-weight: bold;
         margin-bottom: 4px;
     }
@@ -102,27 +100,26 @@
     .ed-meta-value {
         font-size: 14px;
         font-weight: bold;
-        color: #16222a;
+        color: #1c1917;
     }
 
     .ed-about-heading {
         font-size: 16px;
-        color: #0f4c5c;
+        color: #1c1917;
         margin-bottom: 8px;
     }
 
     .ed-description {
-        color: #465864;
-        font-size: 15px;
-        line-height: 1.7;
+        color: #44403c;
+        font-size: 14.5px;
+        line-height: 1.65;
     }
 
     .ed-checkout-card {
         background: #ffffff;
-        border-radius: 16px;
-        padding: 28px;
-        border: 1px solid #d9e3ea;
-        box-shadow: 0 10px 28px rgba(15, 76, 92, 0.08);
+        border-radius: 4px;
+        padding: 24px;
+        border: 1px solid #d6d1c7;
         position: sticky;
         top: 24px;
     }
@@ -131,62 +128,59 @@
         display: flex;
         justify-content: space-between;
         align-items: baseline;
-        padding-bottom: 16px;
-        margin-bottom: 20px;
-        border-bottom: 1px solid #e6edf2;
+        padding-bottom: 14px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid #e7e2d9;
     }
 
     .ed-price-amount {
-        font-size: 26px;
+        font-size: 24px;
         font-weight: bold;
-        color: #0f4c5c;
+        color: #1c1917;
     }
 
     .ed-price-note {
         font-size: 13px;
-        color: #526470;
+        color: #57534e;
     }
 
     .ed-form {
         display: flex;
         flex-direction: column;
-        gap: 15px;
+        gap: 14px;
     }
 
     .ed-field label {
         display: block;
         font-size: 13px;
         font-weight: bold;
-        color: #16222a;
-        margin-bottom: 6px;
+        color: #1c1917;
+        margin-bottom: 5px;
     }
 
     .ed-field input {
         width: 100%;
-        padding: 11px 14px;
-        border: 1px solid #cbd7e0;
-        border-radius: 8px;
+        padding: 10px 12px;
+        border: 1px solid #c4bdb2;
+        border-radius: 3px;
         font-size: 14px;
-        color: #16222a;
-        background: #fbfdfe;
-        transition: border-color 0.2s, box-shadow 0.2s;
+        color: #1c1917;
+        background: #ffffff;
     }
 
     .ed-field input:focus {
         outline: none;
-        border-color: #0f4c5c;
-        box-shadow: 0 0 0 3px rgba(15, 76, 92, 0.12);
-        background: #ffffff;
+        border-color: #b84a39;
     }
 
     .ed-total-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
-        background: #f4f8fa;
-        border: 1px solid #dce6ec;
-        border-radius: 8px;
-        padding: 12px 14px;
+        background: #faf8f5;
+        border: 1px solid #e2ddd3;
+        border-radius: 3px;
+        padding: 11px 14px;
         font-size: 14px;
     }
 
@@ -198,59 +192,55 @@
 
     .ed-btn-buy {
         flex: 1;
-        background: #e07a16;
+        background: #b84a39;
         color: #ffffff;
         border: none;
-        border-radius: 8px;
-        padding: 12px 16px;
+        border-radius: 3px;
+        padding: 11px 14px;
         font-size: 14px;
         font-weight: bold;
         cursor: pointer;
-        transition: background 0.2s, transform 0.15s;
     }
 
     .ed-btn-buy:hover {
-        background: #c4650c;
-        transform: translateY(-1px);
+        background: #993b2d;
     }
 
     .ed-btn-reserve {
         flex: 1;
-        background: #0f4c5c;
+        background: #3f5e4d;
         color: #ffffff;
         border: none;
-        border-radius: 8px;
-        padding: 12px 16px;
+        border-radius: 3px;
+        padding: 11px 14px;
         font-size: 14px;
         font-weight: bold;
         cursor: pointer;
-        transition: background 0.2s, transform 0.15s;
     }
 
     .ed-btn-reserve:hover {
-        background: #093642;
-        transform: translateY(-1px);
+        background: #2f493b;
     }
 
     .ed-alert-success {
-        background: #e6f4f1;
-        border: 1px solid #9fd2c7;
-        color: #0f4c5c;
-        border-radius: 10px;
-        padding: 16px;
-        margin-bottom: 18px;
-        font-size: 13px;
+        background: #eaf0ec;
+        border: 1px solid #b5cabd;
+        color: #294134;
+        border-radius: 3px;
+        padding: 14px;
+        margin-bottom: 16px;
+        font-size: 13.5px;
         line-height: 1.6;
     }
 
     .ed-alert-error {
-        background: #fdecea;
-        border: 1px solid #f5c2c7;
-        color: #842029;
-        border-radius: 10px;
-        padding: 14px;
+        background: #fbeae8;
+        border: 1px solid #e3b4ae;
+        color: #8c2d20;
+        border-radius: 3px;
+        padding: 12px 14px;
         margin-bottom: 16px;
-        font-size: 13px;
+        font-size: 13.5px;
     }
 
     @media (max-width: 860px) {
@@ -281,14 +271,14 @@
         <div class="ed-layout">
             <div class="ed-info-card">
                 <div class="ed-banner">
-                    <span class="ed-category-tag">{{ event.get_category_display|default:"Featured Event" }}</span>
+                    <span class="ed-category-tag">{{ event.get_category_display|default:"Event" }}</span>
                     <h1>{{ event.title }}</h1>
                 </div>
 
                 <div class="ed-body">
                     <div class="ed-meta-grid">
                         <div class="ed-meta-box">
-                            <span class="ed-meta-label">Date & Time</span>
+                            <span class="ed-meta-label">Date &amp; Time</span>
                             <span class="ed-meta-value">{{ event.date|date:"D, d M Y • H:i" }}</span>
                         </div>
 
@@ -326,14 +316,19 @@
                 {% if booking %}
                     <div class="ed-alert-success">
                         <strong>
-                            {% if mode == 'buy' %}Tickets Purchased!{% else %}Tickets Reserved!{% endif %}
+                            {% if mode == 'buy' %}Tickets Confirmed!{% else %}Tickets Reserved!{% endif %}
                         </strong>
-                        • Ref: <strong>{{ booking.reference }}</strong><br>
+                        • Ref: <strong style="font-family: monospace;">{{ booking.reference }}</strong><br>
                         <strong>{{ booking.attendee_name }}</strong> ({{ booking.attendee_email }})<br>
                         {{ booking.quantity }} ticket(s) • Total: <strong>KES {{ booking.total_amount }}</strong><br>
-                        <a href="/?ticket_email={{ booking.attendee_email|urlencode }}#my-tickets" class="ed-back-link" style="margin-top: 8px; margin-bottom: 0;">
-                            View in My Tickets →
-                        </a>
+                        <div style="margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap;">
+                            <a href="{% url 'ticket_view' booking.reference %}" class="panel-btn" style="padding: 7px 12px; font-size: 13px;">
+                                View &amp; Print Ticket
+                            </a>
+                            <a href="/?ticket_email={{ booking.attendee_email|urlencode }}#my-tickets" class="panel-btn-secondary" style="padding: 7px 12px; font-size: 13px;">
+                                My Tickets
+                            </a>
+                        </div>
                     </div>
                 {% endif %}
 
@@ -347,12 +342,12 @@
 
                         <div class="ed-field">
                             <label for="id_attendee_name">Full Name</label>
-                            <input id="id_attendee_name" type="text" name="attendee_name" required placeholder="Jane Doe">
+                            <input id="id_attendee_name" type="text" name="attendee_name" required placeholder="Full name">
                         </div>
 
                         <div class="ed-field">
                             <label for="id_attendee_email">Email Address</label>
-                            <input id="id_attendee_email" type="email" name="attendee_email" required placeholder="jane@example.com">
+                            <input id="id_attendee_email" type="email" name="attendee_email" required placeholder="Email address">
                         </div>
 
                         <div class="ed-field">
@@ -362,7 +357,7 @@
 
                         <div class="ed-total-row">
                             <span>Subtotal</span>
-                            <strong id="subtotal-display" style="color: #0f4c5c;">
+                            <strong id="subtotal-display" style="color: #1c1917;">
                                 {% if event.ticket_price == 0 %}Free{% else %}KES {{ event.ticket_price }}{% endif %}
                             </strong>
                         </div>
@@ -392,7 +387,7 @@
                         })();
                     </script>
                 {% else %}
-                    <p style="font-weight: bold; color: #0cc41b;">This event is sold out.</p>
+                    <p style="font-weight: bold; color: #b84a39;">This event is sold out.</p>
                 {% endif %}
             </div>
         </div>
