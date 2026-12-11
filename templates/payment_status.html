@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+
+{% block title %}M-Pesa Payment | GatePass{% endblock %}
+
+{% block content %}
+<section class="auth-page">
+    <div class="auth-card" style="max-width: 520px;">
+        <h1>M-Pesa Payment</h1>
+        <p class="auth-subtitle">
+            Booking Ref: <strong style="font-family: monospace;">{{ booking.reference }}</strong> • {{ event.title }}
+        </p>
+
+        <div class="ed-meta-grid" style="margin-bottom: 18px;">
+            <div class="ed-meta-box">
+                <span class="ed-meta-label">Phone Prompted</span>
+                <span class="ed-meta-value">{{ payment.phone_number|default:booking.phone_number }}</span>
+            </div>
+            <div class="ed-meta-box">
+                <span class="ed-meta-label">Amount</span>
+                <span class="ed-meta-value">KES {{ booking.total_amount }}</span>
+            </div>
+        </div>
+
+        <div id="mpesa-status-box" class="alert-success" style="margin-top: 0;">
+            <strong id="mpesa-status-title">Check your phone</strong>
+            <div id="mpesa-status-message" style="margin-top: 4px;">
+                An M-Pesa PIN prompt has been sent to your phone. Enter your PIN to confirm payment.
+            </div>
+        </div>
+
+        <div class="panel-actions" style="margin-top: 16px;">
+            <button type="button" id="check-now-btn" class="panel-btn">Check Payment Status</button>
+            <a href="{% url 'event_detail' event.id %}" id="try-again-link" class="panel-btn-secondary">Back to Event</a>
+        </div>
+    </div>
+</section>
+
+<script>
+    var checkUrl = "{% url 'check_payment_status' booking.reference %}";
+    var statusBox = document.getElementById('mpesa-status-box');
+    var statusTitle = document.getElementById('mpesa-status-title');
+    var statusMessage = document.getElementById('mpesa-status-message');
+    var checkNowBtn = document.getElementById('check-now-btn');
+    var tryAgainLink = document.getElementById('try-again-link');
+
+    var attempts = 0;
+    var maxAttempts = 25;
+    var timer = null;
+
+    function pollStatus() {
+        attempts += 1;
+        fetch(checkUrl, { headers: { 'Accept': 'application/json' } })
+            .then(function (resp) {
+                return resp.json();
+            })
+            .then(function (data) {
+                if (data.status === 'success') {
+                    statusBox.className = 'alert-success';
+                    statusTitle.textContent = 'Payment Confirmed';
+                    statusMessage.textContent = data.message || 'Opening your ticket...';
+                    clearInterval(timer);
+                    window.location.href = data.redirect_url;
+                    return;
+                }
+
+                if (data.status === 'cancelled') {
+                    statusBox.className = 'alert-error';
+                    statusTitle.textContent = 'Payment Cancelled';
+                    statusMessage.textContent = data.message || 'You cancelled the M-Pesa prompt on your phone.';
+                    tryAgainLink.textContent = 'Try Again';
+                    clearInterval(timer);
+                    return;
+                }
+
+                if (data.status === 'failed') {
+                    statusBox.className = 'alert-error';
+                    statusTitle.textContent = 'Payment Failed';
+                    statusMessage.textContent = data.message || 'The M-Pesa payment could not be completed.';
+                    tryAgainLink.textContent = 'Try Again';
+                    clearInterval(timer);
+                    return;
+                }
+
+                statusMessage.textContent = data.message || 'Waiting for M-Pesa PIN on your phone...';
+            })
+            .catch(function () {
+                statusMessage.textContent = 'Still waiting for M-Pesa confirmation...';
+            });
+
+        if (attempts >= maxAttempts) {
+            clearInterval(timer);
+            statusMessage.textContent = 'Still waiting. If you already entered your PIN, click "Check Payment Status".';
+        }
+    }
+
+    checkNowBtn.addEventListener('click', pollStatus);
+    timer = setInterval(pollStatus, 5000);
+    setTimeout(pollStatus, 5000);
+</script>
+{% endblock %}

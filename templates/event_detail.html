@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}{{ event.title }} | Event & Ticketing{% endblock %}
+{% block title %}{{ event.title }} | GatePass{% endblock %}
 
 {% block content %}
 <div class="ed-page">
@@ -83,6 +83,13 @@
                             <input id="id_attendee_email" type="email" name="attendee_email" value="{{ form_data.attendee_email }}" required placeholder="Email address">
                         </div>
 
+                        {% if event.ticket_price > 0 %}
+                            <div class="ed-field">
+                                <label for="id_phone_number">M-Pesa Phone Number</label>
+                                <input id="id_phone_number" type="tel" name="phone_number" value="{{ form_data.phone_number }}" placeholder="07XXXXXXXX or 01XXXXXXXX">
+                            </div>
+                        {% endif %}
+
                         <div class="ed-field">
                             <label for="id_quantity">Number of Tickets</label>
                             <input id="id_quantity" type="number" name="quantity" min="1" max="{{ event.tickets_remaining }}" value="{{ form_data.quantity }}" required>
@@ -96,28 +103,34 @@
                         </div>
 
                         <div class="ed-btn-row">
-                            <button type="submit" name="action" value="buy" class="ed-btn-buy">Buy Tickets</button>
-                            <button type="submit" name="action" value="reserve" class="ed-btn-reserve">Reserve Tickets</button>
+                            {% if event.ticket_price > 0 %}
+                                <button type="submit" name="action" value="buy" class="ed-btn-buy">Pay with M-Pesa</button>
+                                <button type="submit" name="action" value="reserve" class="ed-btn-reserve">Reserve Ticket</button>
+                            {% else %}
+                                <button type="submit" name="action" value="buy" class="ed-btn-buy">Get Free Ticket</button>
+                            {% endif %}
                         </div>
                     </form>
 
                     <script>
-                        (function () {
-                            const qtyInput = document.getElementById('id_quantity');
-                            const subtotalEl = document.getElementById('subtotal-display');
-                            const unitPrice = Number("{{ event.ticket_price }}");
+                        var qtyInput = document.getElementById('id_quantity');
+                        var subtotalEl = document.getElementById('subtotal-display');
+                        var unitPrice = Number("{{ event.ticket_price }}");
 
-                            if (qtyInput && subtotalEl) {
-                                function updateSubtotal() {
-                                    const qty = Math.max(1, parseInt(qtyInput.value || '1', 10));
-                                    subtotalEl.textContent = unitPrice === 0
-                                        ? 'Free'
-                                        : 'KES ' + (qty * unitPrice).toFixed(2);
-                                }
-                                qtyInput.addEventListener('input', updateSubtotal);
-                                updateSubtotal();
+                        function updateSubtotal() {
+                            var qty = parseInt(qtyInput.value || '1', 10);
+                            if (isNaN(qty) || qty < 1) {
+                                qty = 1;
                             }
-                        })();
+                            if (unitPrice === 0) {
+                                subtotalEl.textContent = 'Free';
+                            } else {
+                                subtotalEl.textContent = 'KES ' + (qty * unitPrice).toFixed(2);
+                            }
+                        }
+
+                        qtyInput.addEventListener('input', updateSubtotal);
+                        updateSubtotal();
                     </script>
                 {% else %}
                     <p style="font-weight: bold; color: #b84a39;">This event is sold out.</p>

@@ -1,5 +1,6 @@
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
+import json
 from urllib.parse import urlencode
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
@@ -9,11 +10,15 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import transaction
 from django.db.models import Q
+from django.http import JsonResponse
 from django.shortcuts import render, get_object_or_404, redirect
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
-from .models import OrganizerProfile, Event, Booking, Ticket, ContactMessage
+from .models import OrganizerProfile, Event, Booking, Ticket, MpesaPayment, ContactMessage
+from .mpesa import MpesaError, initiate_stk_push, normalize_kenyan_phone, query_stk_push
 
 
 def _parse_price(raw_value):
@@ -145,7 +150,7 @@ def home(request):
 
     user_bookings = []
     if ticket_email or ticket_ref:
-        qs = Booking.objects.select_related('event').order_by('-created_at')
+        qs = Booking.objects.filter(status__in=['confirmed', 'reserved']).select_related('event').order_by('-created_at')
         if ticket_email:
             qs = qs.filter(attendee_email__iexact=ticket_email)
         if ticket_ref:
@@ -175,19 +180,21 @@ def event_detail(request, event_id):
     form_data = {
         'attendee_name': '',
         'attendee_email': '',
+        'phone_number': '',
         'quantity': '1',
     }
 
     if request.method == 'POST':
         attendee_name = request.POST.get('attendee_name', '').strip()
         attendee_email = request.POST.get('attendee_email', '').strip()
+        phone_raw = request.POST.get('phone_number', '').strip()
         quantity_str = request.POST.get('quantity', '1').strip()
         action = request.POST.get('action', 'reserve').strip()
-        status = 'confirmed' if action == 'buy' else 'reserved'
 
         form_data = {
             'attendee_name': attendee_name,
             'attendee_email': attendee_email,
+            'phone_number': phone_raw,
             'quantity': quantity_str,
         }
 
@@ -195,6 +202,9 @@ def event_detail(request, event_id):
             quantity = int(quantity_str)
         except ValueError:
             quantity = 0
+
+        is_mpesa_buy = (action == 'buy' and event.ticket_price > 0)
+        normalized_phone = normalize_kenyan_phone(phone_raw) if phone_raw else None
 
         if event.is_past:
             error = "Booking is closed because this event has already passed."
@@ -204,20 +214,57 @@ def event_detail(request, event_id):
             error = "Please enter a valid email address."
         elif quantity < 1:
             error = "Please select at least 1 ticket."
+        elif is_mpesa_buy and not normalized_phone:
+            error = "Please enter a valid Kenyan M-Pesa phone number (e.g. 07XXXXXXXX or 01XXXXXXXX)."
         else:
             with transaction.atomic():
                 locked_event = Event.objects.select_for_update().get(id=event.id)
                 if quantity > locked_event.tickets_remaining:
                     error = f"Only {locked_event.tickets_remaining} ticket(s) remaining for this event."
                 else:
-                    booking = Booking.objects.create(
-                        event=locked_event,
-                        attendee_name=attendee_name,
-                        attendee_email=attendee_email,
-                        quantity=quantity,
-                        status=status,
+                    if is_mpesa_buy:
+                        booking = Booking.objects.create(
+                            event=locked_event,
+                            attendee_name=attendee_name,
+                            attendee_email=attendee_email,
+                            phone_number=normalized_phone,
+                            quantity=quantity,
+                            status='pending',
+                        )
+                    else:
+                        booking_status = 'confirmed' if locked_event.ticket_price == 0 else 'reserved'
+                        booking = Booking.objects.create(
+                            event=locked_event,
+                            attendee_name=attendee_name,
+                            attendee_email=attendee_email,
+                            phone_number=normalized_phone or '',
+                            quantity=quantity,
+                            status=booking_status,
+                        )
+                        return redirect('ticket_view', reference=booking.reference)
+
+            if is_mpesa_buy and not error:
+                try:
+                    stk_resp = initiate_stk_push(
+                        phone_number=normalized_phone,
+                        amount=booking.total_amount,
+                        account_reference=booking.reference,
+                        transaction_desc='GatePass Tkt',
                     )
-                    return redirect('ticket_view', reference=booking.reference)
+                    MpesaPayment.objects.create(
+                        booking=booking,
+                        phone_number=normalized_phone,
+                        amount=booking.total_amount,
+                        merchant_request_id=stk_resp.get('MerchantRequestID', ''),
+                        checkout_request_id=stk_resp.get('CheckoutRequestID', ''),
+                        result_desc=stk_resp.get('CustomerMessage', 'STK Push sent to phone.'),
+                        status='pending',
+                    )
+                    return redirect('payment_status', reference=booking.reference)
+                except MpesaError as exc:
+                    booking.status = 'failed'
+                    booking.save()
+                    error = str(exc)
 
     return render(request, 'event_detail.html', {
         'event': event,
@@ -226,23 +273,155 @@ def event_detail(request, event_id):
     })
 
 
+def payment_status(request, reference):
+    booking = get_object_or_404(Booking.objects.select_related('event'), reference=reference)
+    payment = booking.mpesa_payments.first()
+
+    if booking.status == 'confirmed':
+        return redirect('ticket_view', reference=booking.reference)
+
+    return render(request, 'payment_status.html', {
+        'booking': booking,
+        'event': booking.event,
+        'payment': payment,
+    })
+
+
+def check_payment_status(request, reference):
+    booking = get_object_or_404(Booking.objects.select_related('event'), reference=reference)
+    payment = booking.mpesa_payments.first()
+
+    if booking.status == 'confirmed':
+        return JsonResponse({
+            'status': 'success',
+            'message': 'Payment confirmed.',
+            'redirect_url': reverse('ticket_view', args=[booking.reference]),
+        })
+
+    if not payment:
+        return JsonResponse({
+            'status': 'failed',
+            'message': 'No M-Pesa payment record found for this booking.',
+        })
+
+    if payment.status in ('cancelled', 'failed'):
+        return JsonResponse({
+            'status': payment.status,
+            'message': payment.result_desc or 'Payment did not complete.',
+        })
+
+    try:
+        result = query_stk_push(payment.checkout_request_id)
+    except MpesaError as exc:
+        return JsonResponse({
+            'status': 'pending',
+            'message': f'Checking payment status... ({exc})',
+        })
+
+    state = result['state']
+    if state == 'success':
+        with transaction.atomic():
+            payment.status = 'success'
+            payment.result_code = result['result_code']
+            payment.result_desc = result['result_desc']
+            payment.save()
+            booking.status = 'confirmed'
+            booking.save()
+            booking.ensure_tickets()
+        return JsonResponse({
+            'status': 'success',
+            'message': 'Payment confirmed! Opening your ticket...',
+            'redirect_url': f"{reverse('ticket_view', args=[booking.reference])}?paid=1",
+        })
+
+    if state in ('cancelled', 'failed'):
+        with transaction.atomic():
+            payment.status = state
+            payment.result_code = result['result_code']
+            payment.result_desc = result['result_desc']
+            payment.save()
+            booking.status = 'cancelled' if state == 'cancelled' else 'failed'
+            booking.save()
+        return JsonResponse({
+            'status': state,
+            'message': result['result_desc'],
+        })
+
+    return JsonResponse({
+        'status': 'pending',
+        'message': result['result_desc'] or 'Waiting for M-Pesa PIN on your phone...',
+    })
+
+
+@csrf_exempt
+def mpesa_callback(request):
+    if request.method != 'POST':
+        return JsonResponse({'ResultCode': 0, 'ResultDesc': 'Callback endpoint active'})
+
+    try:
+        payload = json.loads(request.body.decode('utf-8'))
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({'ResultCode': 1, 'ResultDesc': 'Invalid JSON'}, status=400)
+
+    stk_callback = payload.get('Body', {}).get('stkCallback', {})
+    checkout_id = stk_callback.get('CheckoutRequestID')
+    result_code = stk_callback.get('ResultCode')
+    result_desc = stk_callback.get('ResultDesc', '')
+
+    if not checkout_id:
+        return JsonResponse({'ResultCode': 0, 'ResultDesc': 'Ignored'})
+
+    payment = MpesaPayment.objects.select_related('booking').filter(checkout_request_id=checkout_id).first()
+    if not payment:
+        return JsonResponse({'ResultCode': 0, 'ResultDesc': 'Accepted'})
+
+    receipt = ''
+    items = stk_callback.get('CallbackMetadata', {}).get('Item', [])
+    for item in items:
+        if item.get('Name') == 'MpesaReceiptNumber':
+            receipt = str(item.get('Value', ''))
+
+    with transaction.atomic():
+        payment.result_code = result_code
+        payment.result_desc = result_desc
+        if receipt:
+            payment.mpesa_receipt_number = receipt
+
+        if str(result_code) == '0':
+            payment.status = 'success'
+            payment.save()
+            payment.booking.status = 'confirmed'
+            payment.booking.save()
+            payment.booking.ensure_tickets()
+        elif str(result_code) == '1032':
+            payment.status = 'cancelled'
+            payment.save()
+            payment.booking.status = 'cancelled'
+            payment.booking.save()
+        else:
+            payment.status = 'failed'
+            payment.save()
+            payment.booking.status = 'failed'
+            payment.booking.save()
+
+    return JsonResponse({'ResultCode': 0, 'ResultDesc': 'Accepted'})
+
+
 def ticket_view(request, reference):
     booking = get_object_or_404(Booking.objects.select_related('event'), reference=reference)
 
+    if booking.status in ('pending', 'cancelled', 'failed'):
+        return redirect('payment_status', reference=booking.reference)
+
+    booking.ensure_tickets()
     tickets = list(booking.tickets.all())
-    if not tickets:
-        for i in range(1, booking.quantity + 1):
-            tickets.append(
-                Ticket.objects.create(
-                    booking=booking,
-                    ticket_number=f"{booking.reference}-{i:02d}",
-                )
-            )
+    paid_payment = booking.mpesa_payments.filter(status='success').first()
 
     return render(request, 'ticket.html', {
         'booking': booking,
         'event': booking.event,
         'tickets': tickets,
+        'paid_payment': paid_payment,
     })
 
 

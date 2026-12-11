@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 
-{% block title %}Ticket {{ booking.reference }} | Event & Ticketing{% endblock %}
+{% block title %}Ticket {{ booking.reference }} | GatePass{% endblock %}
 
 {% block content %}
 <section class="ticket-page">
@@ -13,10 +13,16 @@
             </div>
         </div>
 
+        {% if request.GET.paid == '1' %}
+            <div class="alert-success" style="margin-top: 0; margin-bottom: 18px;">
+                <strong>Payment Successful!</strong> Your M-Pesa payment has been confirmed and your GatePass ticket is ready below.
+            </div>
+        {% endif %}
+
         <div class="ticket-stub">
             <div class="ticket-header">
                 <div>
-                    <div class="ticket-brand">Event Ticket</div>
+                    <div class="ticket-brand">GatePass Ticket</div>
                     <div style="font-size: 12px; color: #d6d1c7; margin-top: 2px;">Booking Ref: {{ booking.reference }}</div>
                 </div>
                 <span class="ticket-status-badge">{{ booking.get_status_display }}</span>
@@ -56,6 +62,9 @@
                         <span class="ticket-field-label">Total Amount</span>
                         <span class="ticket-field-value">
                             {% if booking.total_amount == 0 %}Free{% else %}KES {{ booking.total_amount }}{% endif %}
+                            {% if paid_payment and paid_payment.mpesa_receipt_number %}
+                                • M-Pesa: {{ paid_payment.mpesa_receipt_number }}
+                            {% endif %}
                         </span>
                     </div>
                 </div>

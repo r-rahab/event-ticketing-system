@@ -1,6 +1,64 @@
 {% extends 'base.html' %}
 
-{% block title %}Home | Event & Ticketing{% endblock %}
+{% block title %}Home | GatePass<script>
+    var homeView = document.getElementById('home-view');
+    var tabIds = ['categories', 'my-tickets', 'host-event', 'about'];
+    var navTabs = document.querySelectorAll('.nav-tab');
+    var defaultTab = "{% if category %}categories{% elif ticket_email or ticket_ref %}my-tickets{% elif host_error or created_event %}host-event{% endif %}";
+
+    function updateTabs() {
+        var currentHash = window.location.hash.replace('#', '');
+        if (!currentHash && defaultTab) {
+            currentHash = defaultTab;
+        }
+
+        var isTabActive = tabIds.indexOf(currentHash) !== -1;
+        homeView.style.display = isTabActive ? 'none' : 'block';
+
+        for (var i = 0; i < tabIds.length; i++) {
+            var id = tabIds[i];
+            var section = document.getElementById(id);
+            if (section) {
+                section.style.display = (currentHash === id) ? 'block' : 'none';
+            }
+        }
+
+        for (var j = 0; j < navTabs.length; j++) {
+            var link = navTabs[j];
+            var tabName = link.getAttribute('data-tab');
+            var active = isTabActive ? (currentHash === tabName) : (tabName === 'home');
+            if (active) {
+                link.classList.add('active-tab');
+            } else {
+                link.classList.remove('active-tab');
+            }
+        }
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    var hashLinks = document.querySelectorAll('a[href*="#"]');
+    for (var k = 0; k < hashLinks.length; k++) {
+        hashLinks[k].addEventListener('click', function (e) {
+            var href = this.getAttribute('href');
+            if (href.indexOf('?') !== -1) {
+                return;
+            }
+            var parts = href.split('#');
+            var hashPart = parts[1];
+            if (tabIds.indexOf(hashPart) !== -1 && (window.location.pathname === '/' || href.charAt(0) === '#')) {
+                e.preventDefault();
+                window.location.hash = '#' + hashPart;
+                updateTabs();
+            }
+        });
+    }
+
+    window.addEventListener('hashchange', updateTabs);
+    updateTabs();
+</script>
+
+{% endblock %}
 
 {% block content %}
 
@@ -231,9 +289,9 @@
 
 <section class="tab-panel" id="about" style="display: none;">
     <div class="panel-card">
-        <h2>About Event &amp; Ticketing</h2>
+        <h2>About GatePass</h2>
         <p>
-            Event &amp; Ticketing is a straightforward web platform for listing local events and issuing tickets.
+            GatePass is a straightforward web platform for listing local events and issuing tickets.
             Attendees can find events and book tickets without creating an account, while organizers can publish events,
             track ticket sales, and check guests in at the gate.
         </p>
@@ -289,65 +347,61 @@
 </section>
 
 <script>
-    (function () {
-        const homeView = document.getElementById('home-view');
-        const tabIds = ['categories', 'my-tickets', 'host-event', 'about'];
-        const navTabs = document.querySelectorAll('.nav-tab');
-        const initialCategory = "{{ category|escapejs }}";
-        const initialTicketLookup = "{{ ticket_email|escapejs }}" !== "" || "{{ ticket_ref|escapejs }}" !== "";
-        const hasHostFeedback = "{{ host_error|default:''|escapejs }}" !== "" || "{{ created_event.id|default:''|escapejs }}" !== "";
+    var homeView = document.getElementById('home-view');
+    var tabIds = ['categories', 'my-tickets', 'host-event', 'about'];
+    var navTabs = document.querySelectorAll('.nav-tab');
+    var defaultTab = "{% if category %}categories{% elif ticket_email or ticket_ref %}my-tickets{% elif host_error or created_event %}host-event{% endif %}";
 
-        function updateTabs() {
-            let currentHash = window.location.hash.replace('#', '');
-            if (!currentHash && initialCategory) {
-                currentHash = 'categories';
-            } else if (!currentHash && initialTicketLookup) {
-                currentHash = 'my-tickets';
-            } else if (!currentHash && hasHostFeedback) {
-                currentHash = 'host-event';
-            }
-
-            const isTabActive = tabIds.includes(currentHash);
-
-            if (homeView) {
-                homeView.style.display = isTabActive ? 'none' : 'block';
-            }
-
-            tabIds.forEach((id) => {
-                const section = document.getElementById(id);
-                if (section) {
-                    section.style.display = (currentHash === id) ? 'block' : 'none';
-                }
-            });
-
-            navTabs.forEach((link) => {
-                const tabName = link.getAttribute('data-tab');
-                const active = isTabActive ? (currentHash === tabName) : (tabName === 'home');
-                link.classList.toggle('active-tab', active);
-            });
-
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+    function updateTabs() {
+        var currentHash = window.location.hash.replace('#', '');
+        if (!currentHash && defaultTab) {
+            currentHash = defaultTab;
         }
 
-        document.querySelectorAll('a[href*="#"]').forEach((link) => {
-            link.addEventListener('click', function (e) {
-                const href = this.getAttribute('href');
-                if (href.includes('?')) {
-                    return;
-                }
-                const parts = href.split('#');
-                const hashPart = parts[1];
-                if (tabIds.includes(hashPart) && (window.location.pathname === '/' || href.startsWith('#'))) {
-                    e.preventDefault();
-                    window.location.hash = '#' + hashPart;
-                    updateTabs();
-                }
-            });
-        });
+        var isTabActive = tabIds.indexOf(currentHash) !== -1;
+        homeView.style.display = isTabActive ? 'none' : 'block';
 
-        window.addEventListener('hashchange', updateTabs);
-        updateTabs();
-    })();
+        for (var i = 0; i < tabIds.length; i++) {
+            var id = tabIds[i];
+            var section = document.getElementById(id);
+            if (section) {
+                section.style.display = (currentHash === id) ? 'block' : 'none';
+            }
+        }
+
+        for (var j = 0; j < navTabs.length; j++) {
+            var link = navTabs[j];
+            var tabName = link.getAttribute('data-tab');
+            var active = isTabActive ? (currentHash === tabName) : (tabName === 'home');
+            if (active) {
+                link.classList.add('active-tab');
+            } else {
+                link.classList.remove('active-tab');
+            }
+        }
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    var hashLinks = document.querySelectorAll('a[href*="#"]');
+    for (var k = 0; k < hashLinks.length; k++) {
+        hashLinks[k].addEventListener('click', function (e) {
+            var href = this.getAttribute('href');
+            if (href.indexOf('?') !== -1) {
+                return;
+            }
+            var parts = href.split('#');
+            var hashPart = parts[1];
+            if (tabIds.indexOf(hashPart) !== -1 && (window.location.pathname === '/' || href.charAt(0) === '#')) {
+                e.preventDefault();
+                window.location.hash = '#' + hashPart;
+                updateTabs();
+            }
+        });
+    }
+
+    window.addEventListener('hashchange', updateTabs);
+    updateTabs();
 </script>
 
 {% endblock %}

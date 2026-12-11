@@ -69,7 +69,7 @@ class Event(models.Model):
 
     @property
     def tickets_booked(self):
-        total = self.bookings.aggregate(total=Sum('quantity'))['total']
+        total = self.bookings.filter(status__in=['confirmed', 'reserved']).aggregate(total=Sum('quantity'))['total']
         return total or 0
 
     @property
@@ -79,14 +79,18 @@ class Event(models.Model):
 
 class Booking(models.Model):
     STATUS_CHOICES = [
+        ('pending', 'Pending Payment'),
         ('confirmed', 'Confirmed'),
         ('reserved', 'Reserved'),
+        ('cancelled', 'Cancelled'),
+        ('failed', 'Payment Failed'),
     ]
 
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='bookings')
     reference = models.CharField(max_length=20, unique=True, editable=False)
     attendee_name = models.CharField(max_length=150)
     attendee_email = models.EmailField()
+    phone_number = models.CharField(max_length=20, blank=True)
     quantity = models.PositiveIntegerField(default=1)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='confirmed')
     total_amount = models.DecimalField(max_digits=10, decimal_places=2, editable=False)
@@ -95,23 +99,30 @@ class Booking(models.Model):
     class Meta:
         ordering = ['-created_at']
 
+    def ensure_tickets(self):
+        if not self.tickets.exists():
+            for _ in range(self.quantity):
+                while True:
+                    code = f"GP-{uuid.uuid4().hex[:8].upper()}"
+                    if not Ticket.objects.filter(ticket_number=code).exists():
+                        break
+                Ticket.objects.create(
+                    booking=self,
+                    ticket_number=code,
+                )
+
     def save(self, *args, **kwargs):
-        is_new = self.pk is None
         if not self.reference:
             while True:
-                ref = f"TKT-{uuid.uuid4().hex[:6].upper()}"
+                ref = f"TKT-{uuid.uuid4().hex[:8].upper()}"
                 if not Booking.objects.filter(reference=ref).exists():
                     self.reference = ref
                     break
         self.total_amount = self.event.ticket_price * self.quantity
         with transaction.atomic():
             super().save(*args, **kwargs)
-            if is_new:
-                for i in range(1, self.quantity + 1):
-                    Ticket.objects.create(
-                        booking=self,
-                        ticket_number=f"{self.reference}-{i:02d}",
-                    )
+            if self.status in ('confirmed', 'reserved'):
+                self.ensure_tickets()
 
     def __str__(self):
         return f"{self.reference} - {self.attendee_name} ({self.event.title})"
@@ -128,6 +139,33 @@ class Ticket(models.Model):
 
     def __str__(self):
         return f"{self.ticket_number} ({'Checked In' if self.is_checked_in else 'Valid'})"
+
+
+class MpesaPayment(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('success', 'Paid'),
+        ('cancelled', 'Cancelled'),
+        ('failed', 'Failed'),
+    ]
+
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name='mpesa_payments')
+    phone_number = models.CharField(max_length=15)
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    merchant_request_id = models.CharField(max_length=100, blank=True)
+    checkout_request_id = models.CharField(max_length=100, unique=True)
+    mpesa_receipt_number = models.CharField(max_length=50, blank=True)
+    result_code = models.IntegerField(null=True, blank=True)
+    result_desc = models.CharField(max_length=255, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.booking.reference} - {self.phone_number} ({self.status})"
 
 
 class ContactMessage(models.Model):
